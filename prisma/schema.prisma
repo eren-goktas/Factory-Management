@@ -1,0 +1,112 @@
+// SQLite enum desteklemediği için rol/durum alanları String olarak tutulur.
+// Geçerli değerler src/lib/constants.ts içinde tanımlıdır.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("WORKER") // ADMIN | PLANNER | MANAGER | SUPERVISOR | WORKER
+  createdAt DateTime @default(now())
+
+  createdSchedules  Schedule[]  @relation("ScheduleCreator")
+  approvedSchedules Schedule[]  @relation("ScheduleApprover")
+  workOrders        WorkOrder[] @relation("WorkOrderWorker")
+  auditLogs         AuditLog[]
+}
+
+model Machine {
+  id          String  @id @default(cuid())
+  name        String  @unique
+  description String?
+  isActive    Boolean @default(true)
+
+  workOrders  WorkOrder[]
+  assignments Assignment[]
+  maintenance MaintenancePeriod[]
+}
+
+model WorkOrder {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  description   String
+  durationHours Int
+  status        String    @default("PENDING") // PENDING | SCHEDULED | IN_PROGRESS | COMPLETED | DELAYED
+  priority      String    @default("MEDIUM") // LOW | MEDIUM | HIGH
+  machineId     String?
+  assignedAt    DateTime?
+  workerId      String? // Worker rolündeki kullanıcının kendi işlerini görmesi için
+  createdAt     DateTime  @default(now())
+
+  machine     Machine?     @relation(fields: [machineId], references: [id], onDelete: SetNull)
+  worker      User?        @relation("WorkOrderWorker", fields: [workerId], references: [id], onDelete: SetNull)
+  assignments Assignment[]
+}
+
+model Schedule {
+  id         String    @id @default(cuid())
+  weekStart  DateTime
+  status     String    @default("DRAFT") // DRAFT | PENDING | APPROVED | REJECTED
+  createdBy  String
+  approvedBy String?
+  approvedAt DateTime?
+  notes      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  creator     User         @relation("ScheduleCreator", fields: [createdBy], references: [id])
+  approver    User?        @relation("ScheduleApprover", fields: [approvedBy], references: [id])
+  assignments Assignment[]
+}
+
+model Assignment {
+  id                    String    @id @default(cuid())
+  scheduleId            String
+  workOrderId           String
+  machineId             String
+  startTime             DateTime
+  endTime               DateTime
+  isNew                 Boolean   @default(true)
+  isModified            Boolean   @default(false)
+  isRemoved             Boolean   @default(false)
+  lastApprovedStartTime DateTime?
+  lastApprovedEndTime   DateTime?
+  lastApprovedMachineId String?
+
+  schedule  Schedule  @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  machine   Machine   @relation(fields: [machineId], references: [id], onDelete: Cascade)
+
+  @@index([scheduleId])
+}
+
+model MaintenancePeriod {
+  id          String   @id @default(cuid())
+  machineId   String
+  startTime   DateTime
+  endTime     DateTime
+  description String
+
+  machine Machine @relation(fields: [machineId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  details    String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
