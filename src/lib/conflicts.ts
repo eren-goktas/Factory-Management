@@ -49,10 +49,11 @@ export interface Conflict {
   suggestions: Suggestion[];
 }
 
-const t = (d: Date | string) => new Date(d).getTime();
+type TimeLike = Date | string | number;
+const t = (d: TimeLike) => new Date(d).getTime();
 
 /** [aStart, aEnd) ile [bStart, bEnd) aralıkları kesişiyor mu? Uç uca değmek çakışma sayılmaz. */
-export function overlaps(aStart: Date | string, aEnd: Date | string, bStart: Date | string, bEnd: Date | string) {
+export function overlaps(aStart: TimeLike, aEnd: TimeLike, bStart: TimeLike, bEnd: TimeLike) {
   return t(aStart) < t(bEnd) && t(bStart) < t(aEnd);
 }
 
