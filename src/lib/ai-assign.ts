@@ -1,0 +1,70 @@
+import { prisma } from "@/lib/prisma";
+
+const splitSkills = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
+
+export interface Candidate { userId: string; name: string; score: number; reasons: string[] }
+
+/**
+ * Kural tabanlı atama motoru: beceri eşleşmesi (+40), tarih çakışması (-50),
+ * yük dengesi (en az işi olana +10), acil işlerde müsait olana ek +20.
+ */
+export async function scoreCandidates(workOrderId: string): Promise<Candidate[]> {
+  const wo = await prisma.workOrder.findUniqueOrThrow({ where: { id: workOrderId } });
+  const required = splitSkills(wo.requiredSkills);
+  const start = wo.plannedStart ?? new Date();
+  const end = wo.plannedEnd ?? new Date(start.getTime() + wo.durationHours * 3600_000);
+
+  const techs = await prisma.user.findMany({
+    where: { role: { in: ["WORKER", "SUPERVISOR"] } },
+    include: { workOrders: { where: { id: { not: wo.id }, completedAt: null, approvalStatus: { not: "REJECTED" } } } },
+  });
+  const loads = techs.map((t) => t.workOrders.length);
+  const minLoad = loads.length ? Math.min(...loads) : 0;
+
+  return techs
+    .map((t) => {
+      const reasons: string[] = [];
+      let score = 0;
+      const skills = splitSkills(t.skills);
+      const matched = required.filter((r) => skills.includes(r));
+      if (required.length === 0 || matched.length > 0) {
+        const pts = required.length ? Math.round((40 * matched.length) / required.length) : 40;
+        score += pts;
+        reasons.push(required.length ? `Beceri eşleşmesi: ${matched.join(", ")} (+${pts})` : "Özel beceri gerekmiyor (+40)");
+      } else reasons.push("Gerekli beceri yok (0)");
+      const conflict = t.workOrders.some((o) => o.plannedStart && o.plannedEnd && o.plannedStart < end && o.plannedEnd > start);
+      if (conflict) { score -= 50; reasons.push("Bu tarihlerde başka görevi var (-50)"); }
+      else if (wo.priority === "URGENT") { score += 20; reasons.push("Acil iş için müsait (+20)"); }
+      if (t.workOrders.length === minLoad) { score += 10; reasons.push(`En düşük iş yükü: ${t.workOrders.length} görev (+10)`); }
+      return { userId: t.id, name: t.name, score, reasons };
+    })
+    .sort((a, b) => b.score - a.score);
+}
+
+/** En uygun teknisyeni önerir, iş emrini AI_SUGGESTED yapar ve olay kaydı oluşturur. */
+export async function runAiAssign(workOrderId: string, actorId?: string) {
+  const candidates = await scoreCandidates(workOrderId);
+  const best = candidates[0];
+  if (!best) throw new Error("Uygun teknisyen bulunamadı");
+  const before = await prisma.workOrder.findUniqueOrThrow({ where: { id: workOrderId } });
+  const wo = await prisma.workOrder.update({
+    where: { id: workOrderId },
+    data: {
+      approvalStatus: "AI_SUGGESTED",
+      aiSuggestedWorkerId: best.userId,
+      aiScore: best.score,
+      aiReason: JSON.stringify({ summary: best.reasons.join(" · "), candidates: candidates.slice(0, 3) }),
+    },
+  });
+  await prisma.approvalEvent.create({
+    data: { workOrderId, fromStatus: before.approvalStatus, toStatus: "AI_SUGGESTED", userId: actorId ?? null, note: `AI önerisi: ${best.name} (skor ${best.score})` },
+  });
+  await notifyRole("PLANNER", `AI önerisi hazır: ${wo.code} → ${best.name}`, "/approvals");
+  return { workOrder: wo, suggestion: best, candidates };
+}
+
+export async function notifyRole(role: string, title: string, link?: string) {
+  const users = await prisma.user.findMany({ where: { role }, select: { id: true } });
+  if (!users.length) return;
+  await prisma.notification.createMany({ data: users.map((u) => ({ userId: u.id, role, title, link: link ?? null })) });
+}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import StatusBadge from "@/components/StatusBadge";
+import EmergencyButton from "@/components/EmergencyButton";
 
 const fmt = (d: Date) => d.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" });
 
@@ -31,7 +32,11 @@ export default async function Dashboard({ searchParams }: { searchParams: { yetk
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Gösterge Paneli</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Gösterge Paneli</h1>
+        <EmergencyButton machines={await prisma.machine.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } })} />
+      </div>
+      <MyTasks userId={userId} />
       {searchParams.yetkisiz && <p className="rounded bg-red-50 p-3 text-sm text-red-700">Bu sayfaya erişim yetkiniz yok.</p>}
 
       {role === "PLANNER" && (
@@ -39,6 +44,7 @@ export default async function Dashboard({ searchParams }: { searchParams: { yetk
           <div className="grid grid-cols-2 gap-4">
             <Card title="Bekleyen Taslaklar" value={await prisma.schedule.count({ where: { status: { in: ["DRAFT", "REJECTED"] } } })} />
             <Card title="Aktif İş Emirleri" value={await prisma.workOrder.count({ where: { status: { not: "COMPLETED" } } })} />
+            <Link href="/approvals"><Card title="AI Önerileri (onay bekliyor)" value={await prisma.workOrder.count({ where: { approvalStatus: "AI_SUGGESTED" } })} /></Link>
           </div>
           <h2 className="font-semibold">Taslak Çizelgeler</h2>
           <ScheduleList status="DRAFT" link={(id) => `/schedules/${id}`} />
@@ -47,7 +53,10 @@ export default async function Dashboard({ searchParams }: { searchParams: { yetk
 
       {role === "MANAGER" && (
         <>
-          <Card title="Onay Bekleyen Çizelgeler" value={await prisma.schedule.count({ where: { status: "PENDING" } })} />
+          <div className="grid grid-cols-2 gap-4">
+            <Card title="Onay Bekleyen Çizelgeler" value={await prisma.schedule.count({ where: { status: "PENDING" } })} />
+            <Link href="/approvals"><Card title="Onayınızı Bekleyen İş Emirleri" value={await prisma.workOrder.count({ where: { approvalStatus: "MANAGER_PENDING" } })} /></Link>
+          </div>
           <ScheduleList status="PENDING" link={(id) => `/schedules/${id}/approve`} />
         </>
       )}
@@ -90,6 +99,28 @@ async function WorkerAssignments({ userId }: { userId: string }) {
           <tbody>{items.map((a) => <tr key={a.id} className="border-t"><td className="p-2">{a.workOrder.code} — {a.workOrder.description}</td><td className="p-2">{a.machine.name}</td><td className="p-2">{fmt(a.startTime)}</td><td className="p-2">{fmt(a.endTime)}</td></tr>)}</tbody>
         </table>
       )}
+    </div>
+  );
+}
+
+async function MyTasks({ userId }: { userId: string }) {
+  const items = await prisma.workOrder.findMany({
+    where: { workerId: userId, approvalStatus: "ACTIVE", completedAt: null },
+    include: { machine: true, steps: { select: { isDone: true } } }, orderBy: { plannedStart: "asc" },
+  });
+  if (!items.length) return null;
+  return (
+    <div>
+      <h2 className="mb-2 font-semibold">Görevlerim</h2>
+      <ul className="divide-y rounded border bg-white">{items.map((w) => {
+        const done = w.steps.filter((s) => s.isDone).length;
+        return (
+          <li key={w.id} className="flex items-center justify-between p-3 text-sm">
+            <Link href={`/work-orders/${w.id}`} className="text-blue-700 hover:underline">{w.code} — {w.title ?? w.description} ({w.machine?.name ?? "—"})</Link>
+            <span className="text-slate-600">{done}/{w.steps.length} adım · {w.plannedStart ? fmt(w.plannedStart) : "—"}</span>
+          </li>
+        );
+      })}</ul>
     </div>
   );
 }
