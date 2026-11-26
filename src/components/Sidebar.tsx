@@ -6,6 +6,7 @@ import { ROLE_LABELS, canAccessPath, type Role } from "@/lib/constants";
 
 const ITEMS = [
   { href: "/dashboard", label: "Gösterge Paneli" },
+  { href: "/approvals", label: "Onay Kuyrukları" },
   { href: "/schedules", label: "Çizelgeler" },
   { href: "/work-orders", label: "İş Emirleri" },
   { href: "/users", label: "Kullanıcılar" },

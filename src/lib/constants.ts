@@ -28,14 +28,14 @@ export const WORK_ORDER_STATUS_LABELS: Record<WorkOrderStatus, string> = {
   DELAYED: "Gecikti",
 };
 
-export const PRIORITIES = ["LOW", "MEDIUM", "HIGH"] as const;
+export const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"] as const;
 export type Priority = (typeof PRIORITIES)[number];
-export const PRIORITY_LABELS: Record<Priority, string> = { LOW: "Düşük", MEDIUM: "Orta", HIGH: "Yüksek" };
+export const PRIORITY_LABELS: Record<Priority, string> = { LOW: "Düşük", MEDIUM: "Orta", HIGH: "Yüksek", URGENT: "Acil" };
 
 /** Hangi sayfaya hangi roller erişebilir (middleware ve menü bunu kullanır). */
 export const ROUTE_ACCESS: { prefix: string; roles: Role[] }[] = [
   { prefix: "/users", roles: ["ADMIN"] },
-  { prefix: "/approvals", roles: ["MANAGER", "ADMIN"] },
+  { prefix: "/approvals", roles: ["PLANNER", "MANAGER", "ADMIN"] },
   { prefix: "/schedules", roles: ["PLANNER", "MANAGER", "ADMIN"] },
   { prefix: "/work-orders", roles: ["PLANNER", "ADMIN"] },
   { prefix: "/machines", roles: ["PLANNER", "ADMIN"] },
@@ -44,6 +44,8 @@ export const ROUTE_ACCESS: { prefix: string; roles: Role[] }[] = [
 ];
 
 export function canAccessPath(role: string | undefined, pathname: string): boolean {
+  // İş emri detay sayfası (adımlar) tüm oturum açmış rollere açıktır; yetki API tarafında kontrol edilir.
+  if (/^\/work-orders\/[^/]+$/.test(pathname)) return !!role;
   const rule = ROUTE_ACCESS.find((r) => pathname === r.prefix || pathname.startsWith(r.prefix + "/"));
   if (!rule) return true;
   return !!role && rule.roles.includes(role as Role);

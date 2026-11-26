@@ -40,7 +40,7 @@ export default function WorkOrdersPage() {
         <thead className="bg-slate-100 text-left"><tr><th className="p-2">Kod</th><th className="p-2">Açıklama</th><th className="p-2">Süre</th><th className="p-2">Öncelik</th><th className="p-2">Durum</th><th className="p-2">Makine</th><th className="p-2"></th></tr></thead>
         <tbody>{items.map((w) => (
           <tr key={w.id} className="border-t">
-            <td className="p-2 font-medium">{w.code}</td><td className="p-2">{w.description}</td><td className="p-2">{w.durationHours} sa</td>
+            <td className="p-2 font-medium"><a className="text-blue-700 hover:underline" href={`/work-orders/${w.id}`}>{w.code}</a></td><td className="p-2">{w.description}</td><td className="p-2">{w.durationHours} sa</td>
             <td className="p-2">{PRIORITY_LABELS[w.priority as Priority] ?? w.priority}</td>
             <td className="p-2">{WORK_ORDER_STATUS_LABELS[w.status as WorkOrderStatus] ?? w.status}</td>
             <td className="p-2">{w.machine?.name ?? "—"}</td>
