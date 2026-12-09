@@ -1,6 +1,6 @@
 {
   "name": "Factory Production Scheduling System",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-20-bookworm",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
   "hostRequirements": { "cpus": 2, "memory": "4gb" },
   "postCreateCommand": "npm install && npm run setup",
   "postAttachCommand": {
