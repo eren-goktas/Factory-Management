@@ -1,0 +1,76 @@
+PASS  DRAFT-01: TC-01/02/03 conflicts are found (OVERLAP, MAINTENANCE, SHIFT)  — MAINTENANCE,OVERLAP,SHIFT
+PASS  Lab5 TC-05: a draft with conflicts cannot be submitted
+PASS  NFR-04: Supervisor cannot create work orders  — 403
+PASS  NFR-04: Worker cannot approve schedules  — 403
+PASS  NFR-04: Planner cannot approve own schedule  — 403
+PASS  NFR-04: Maintenance engineer cannot add assignments  — 403
+PASS  NFR-04: Worker cannot list users  — 403
+PASS  NFR-04: Supervisor cannot see draft conflicts  — 404
+PASS  NFR-04: maintenance engineer rename is not applied
+PASS  NFR-04: active schedule unchanged
+PASS  NFR-07: end < start is rejected  — End time must be after the start time
+PASS  BR-04: outside the 31-day horizon is rejected  — Assignment must be within the 31-day planning horizon from the schedule start (BR-04)
+PASS  NFR-07: unknown machine is rejected  — Machine not found
+PASS  Valid assignment is added (WO-1001, CNC-01, Tue 12:00–14:00)
+PASS  Same work order cannot be added twice to a schedule
+PASS  Clean draft is submitted
+PASS  Manager approves conflict-free schedule
+PASS  BR-06: only one active approved schedule
+PASS  BR-06: previous active schedule became SUPERSEDED
+PASS  FR-08: supervisor sees only the new active schedule
+PASS  FR-05: maintenance engineer records maintenance
+PASS  FR-06: affected assignment is returned (WO-1001)
+PASS  FR-06: maintenance conflict shows on the active schedule
+PASS  FR-08: supervisor reports a delay
+PASS  FR-08: supervisor cannot change the description
+PASS  NFR-07: nothing is added from an invalid CSV  — 2 error(s) found; no records were added
+PASS  FR-02: valid CSV is imported (with 1 warning)
+PASS  FR-02: the same file cannot be imported twice (duplicate code)
+PASS  Part cards and routings are listed
+PASS  Order opens sequenced work orders per routing (op10 → op20)
+PASS  Apprentice/operator cannot open orders
+PASS  Staff are listed with positions (setter, operator, apprentice)
+PASS  Leave is saved; same day cannot be saved twice
+PASS  Auto-planning fills the draft  — 35 assignments, 24 warnings
+PASS  Every auto-planned chunk is within 08:00–19:00 and staffed
+PASS  No work is given to an absent employee that day
+PASS  Auto-plan has no conflicts
+PASS  Operator cannot report production for a job not on their machine
+PASS  With scrap the good quantity falls short and the job continues
+PASS  Job completes when the good quantity is reached
+PASS  FR-10: new user is saved with lower-case email
+PASS  FR-10: user created with upper-case email can sign in
+PASS  FR-10: admin cannot demote own role
+PASS  NFR-04: role change applies immediately in the same session (403 → 200)  — 403 → 200
+PASS  NFR-04: deleted user's old token is rejected  — 401
+PASS  UC-09: small order with a far due date is feasible  — FEASIBLE
+PASS  UC-09: huge order with a near due date is not feasible  — NOT_FEASIBLE
+PASS  UC-09: not-feasible result offers overtime scenarios
+PASS  UC-09/D: short raw material is reported  — RISKY
+PASS  UC-09: past due date is rejected
+PASS  UC-09: check does not create work orders
+PASS  UC-09: supervisor cannot run the check
+PASS  Capacity heatmap has 4 weeks per machine type
+PASS  UC-03 / TC-01: valid work order is saved as PENDING (unscheduled)
+PASS  UC-03 / TC-02: quantity 0 and duration −1 h are rejected, nothing stored  — Duration must be greater than zero
+PASS  UC-06: maintenance with end before start is rejected
+PASS  UC-07: breakdown creates an URGENT BREAKDOWN work order and blocks the machine
+PASS  UC-07: affected assignments are counted for the planner  — 0
+PASS  UC-07: too-short description is rejected
+PASS  Planner can add a machine
+PASS  Duplicate machine name is rejected
+PASS  Machine without history is deleted
+PASS  Machine with history is retired, not deleted
+PASS  Planner can add a part with a 2-step routing
+PASS  Part with an empty routing is rejected
+PASS  Part with orders cannot be deleted
+PASS  New part without orders can be deleted
+PASS  UC-10: planner adds an operator
+PASS  UC-10: duplicate email is rejected
+PASS  UC-10: employee with history is deactivated  — {"mode":"deactivated","affected":9}
+PASS  UC-10: deactivated employee's session is rejected
+PASS  UC-10: deactivated employee cannot sign in
+PASS  UC-10: new employee without history is deleted
+PASS  Export requires sign-in
+
+74 passed, 0 failed

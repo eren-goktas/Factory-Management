@@ -12,22 +12,22 @@ const TZ_OFFSET = "+03:00";
 
 export function formatDateTime(d: Date | string | null | undefined) {
   if (!d) return "-";
-  return new Date(d).toLocaleString("tr-TR", {
+  return new Date(d).toLocaleString("en-GB", {
     timeZone: APP_TZ, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
   });
 }
 
 export function formatDate(d: Date | string | null | undefined) {
   if (!d) return "-";
-  return new Date(d).toLocaleDateString("tr-TR", { timeZone: APP_TZ, day: "2-digit", month: "2-digit", year: "numeric" });
+  return new Date(d).toLocaleDateString("en-GB", { timeZone: APP_TZ, day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 export function formatTime(d: Date | string) {
-  return new Date(d).toLocaleTimeString("tr-TR", { timeZone: APP_TZ, hour: "2-digit", minute: "2-digit" });
+  return new Date(d).toLocaleTimeString("en-GB", { timeZone: APP_TZ, hour: "2-digit", minute: "2-digit" });
 }
 
 export function formatDayLabel(d: Date | string) {
-  return new Date(d).toLocaleDateString("tr-TR", { timeZone: APP_TZ, weekday: "short", day: "2-digit", month: "2-digit" });
+  return new Date(d).toLocaleDateString("en-GB", { timeZone: APP_TZ, weekday: "short", day: "2-digit", month: "2-digit" });
 }
 
 /** Date -> "yyyy-MM-ddTHH:mm" (datetime-local input değeri, İstanbul saatiyle) */
