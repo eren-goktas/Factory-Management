@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError } from "@/lib/api";
-import { ROLES } from "@/lib/constants";
+import { requireUser, jsonError, zodError } from "@/lib/api";
+import { userInput } from "@/lib/users";
 import { audit } from "@/lib/audit";
 
-const select = { id: true, name: true, email: true, role: true, createdAt: true };
+const select = { id: true, name: true, email: true, role: true, position: true, lunchGroup: true, skills: true, createdAt: true };
 
 export async function GET() {
   const r = await requireUser(["ADMIN"]); if (r.response) return r.response;
@@ -14,10 +14,11 @@ export async function GET() {
 
 export async function POST(req: Request) {
   const r = await requireUser(["ADMIN"]); if (r.response) return r.response;
-  const b = await req.json().catch(() => ({}));
-  if (!b.name || !b.email || !b.password || !ROLES.includes(b.role)) return jsonError("Ad, e-posta, şifre ve geçerli rol zorunludur");
-  if (await prisma.user.findUnique({ where: { email: b.email } })) return jsonError("Bu e-posta zaten kayıtlı", 409);
-  const user = await prisma.user.create({ data: { name: b.name, email: b.email, role: b.role, password: await bcrypt.hash(b.password, 10) }, select });
+  const parsed = userInput.safeParse(await req.json().catch(() => ({})));
+  if (!parsed.success) return zodError(parsed.error);
+  const { password, ...data } = parsed.data;
+  if (await prisma.user.findUnique({ where: { email: data.email } })) return jsonError("This email is already registered", 409);
+  const user = await prisma.user.create({ data: { ...data, password: await bcrypt.hash(password, 10) }, select });
   await audit(r.user.id, "USER_CREATE", "User", user.id);
   return NextResponse.json(user, { status: 201 });
 }

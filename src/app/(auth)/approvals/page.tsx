@@ -26,19 +26,19 @@ export default async function ApprovalsPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-bold">Onay Kuyrukları</h1>
+      <h1 className="text-2xl font-bold">Approval Queues</h1>
       {showPlanner && (
         <section>
-          <h2 className="mb-3 font-semibold">AI Önerileri — Planlamacı Onayı ({aiItems.length})</h2>
-          {!aiItems.length ? <p className="text-sm text-slate-500">Bekleyen AI önerisi yok.</p> : (
+          <h2 className="mb-3 font-semibold">AI Suggestions — Planner Approval ({aiItems.length})</h2>
+          {!aiItems.length ? <p className="text-sm text-slate-500">No pending AI suggestions.</p> : (
             <div className="grid gap-4 lg:grid-cols-2">{aiItems.map((w) => <ApprovalCard key={w.id} mode="PLANNER" item={toCard(w)} techs={techs} />)}</div>
           )}
         </section>
       )}
       {showManager && (
         <section>
-          <h2 className="mb-3 font-semibold">Planlamacı Onaylı — Müdür Onayı ({mgrItems.length})</h2>
-          {!mgrItems.length ? <p className="text-sm text-slate-500">Onayınızı bekleyen iş emri yok.</p> : (
+          <h2 className="mb-3 font-semibold">Planner Approved — Manager Approval ({mgrItems.length})</h2>
+          {!mgrItems.length ? <p className="text-sm text-slate-500">No work orders awaiting your approval.</p> : (
             <div className="grid gap-4 lg:grid-cols-2">{mgrItems.map((w) => <ApprovalCard key={w.id} mode="MANAGER" item={toCard(w)} techs={techs} />)}</div>
           )}
         </section>

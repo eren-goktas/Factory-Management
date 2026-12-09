@@ -11,8 +11,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return zodError(parsed.error);
   const step = await prisma.taskStep.findUnique({ where: { id: params.id }, include: { workOrder: true } });
-  if (!step) return jsonError("Adım bulunamadı", 404);
-  if (user.role === "WORKER" && step.workOrder.workerId !== user.id) return jsonError("Bu görev size atanmamış", 403);
+  if (!step) return jsonError("Step not found", 404);
+  if (user.role === "WORKER" && step.workOrder.workerId !== user.id) return jsonError("This task is not assigned to you", 403);
 
   const updated = await prisma.taskStep.update({
     where: { id: step.id },

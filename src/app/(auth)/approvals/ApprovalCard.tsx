@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 const PRIO: Record<string, string> = { URGENT: "bg-red-600 text-white", HIGH: "bg-orange-100 text-orange-800", MEDIUM: "bg-yellow-100 text-yellow-800", LOW: "bg-slate-100 text-slate-700" };
-const PRIO_TR: Record<string, string> = { URGENT: "Acil", HIGH: "Yüksek", MEDIUM: "Orta", LOW: "Düşük" };
-const TYPE_TR: Record<string, string> = { PRODUCTION: "Üretim", MAINTENANCE: "Bakım", BREAKDOWN: "Arıza" };
-const fmt = (s: string | null) => (s ? new Date(s).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" }) : "—");
+const PRIO_TR: Record<string, string> = { URGENT: "Urgent", HIGH: "High", MEDIUM: "Medium", LOW: "Low" };
+const TYPE_TR: Record<string, string> = { PRODUCTION: "Production", MAINTENANCE: "Maintenance", BREAKDOWN: "Breakdown" };
+const fmt = (s: string | null) => (s ? new Date(s).toLocaleString("en-GB", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" }) : "—");
 
 export interface CardItem {
   id: string; code: string; title: string; description: string; priority: string; type: string; machine: string;
@@ -26,7 +26,7 @@ export default function ApprovalCard({ mode, item, techs }: { mode: "PLANNER" | 
     const action = `${mode}_${approve ? "APPROVE" : "REJECT"}`;
     const res = await fetch("/api/approve", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ workOrderId: item.id, action, workerId: mode === "PLANNER" ? workerId : undefined, comment: comment || undefined }) });
     setBusy(false);
-    if (!res.ok) { setErr((await res.json().catch(() => ({}))).error ?? "İşlem başarısız"); return; }
+    if (!res.ok) { setErr((await res.json().catch(() => ({}))).error ?? "Action failed"); return; }
     router.refresh();
   }
 
@@ -35,30 +35,30 @@ export default function ApprovalCard({ mode, item, techs }: { mode: "PLANNER" | 
       <div className="flex items-start justify-between gap-2">
         <div>
           <Link href={`/work-orders/${item.id}`} className="font-semibold text-blue-700 hover:underline">{item.code} — {item.title}</Link>
-          <div className="text-xs text-slate-500">{TYPE_TR[item.type] ?? item.type} · Makine: {item.machine} · {item.stepCount} adım</div>
+          <div className="text-xs text-slate-500">{TYPE_TR[item.type] ?? item.type} · Machine: {item.machine} · {item.stepCount} steps</div>
         </div>
         <span className={`rounded px-2 py-0.5 text-xs font-medium ${PRIO[item.priority] ?? ""}`}>{PRIO_TR[item.priority] ?? item.priority}</span>
       </div>
       <p className="text-sm text-slate-700">{item.description}</p>
-      <div className="text-xs text-slate-600">Plan: {fmt(item.plannedStart)} → {fmt(item.plannedEnd)} · Gerekli beceri: {item.requiredSkills || "—"}</div>
+      <div className="text-xs text-slate-600">Plan: {fmt(item.plannedStart)} → {fmt(item.plannedEnd)} · Required skill: {item.requiredSkills || "—"}</div>
       <div className="rounded bg-blue-50 p-2 text-xs">
-        <div><b>AI önerisi:</b> {item.suggestedName} · <b>Skor:</b> {item.aiScore ?? "—"}</div>
-        {item.aiReason && <div className="mt-1 text-slate-600">Gerekçe: {item.aiReason}</div>}
+        <div><b>AI suggestion:</b> {item.suggestedName} · <b>Score:</b> {item.aiScore ?? "—"}</div>
+        {item.aiReason && <div className="mt-1 text-slate-600">Reason: {item.aiReason}</div>}
       </div>
       {mode === "PLANNER" ? (
-        <label className="block text-sm">Teknisyen
+        <label className="block text-sm">Technician
           <select className="mt-1 w-full rounded border p-1.5 text-sm" value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
-            {techs.map((t) => <option key={t.id} value={t.id}>{t.name}{t.id === item.suggestedId ? " (AI önerisi)" : ""} — {t.skills}</option>)}
+            {techs.map((t) => <option key={t.id} value={t.id}>{t.name}{t.id === item.suggestedId ? " (AI suggestion)" : ""} — {t.skills}</option>)}
           </select>
         </label>
       ) : (
-        <div className="text-sm">Planlamacının atadığı teknisyen: <b>{item.workerName ?? "—"}</b></div>
+        <div className="text-sm">Technician assigned by planner: <b>{item.workerName ?? "—"}</b></div>
       )}
-      <input className="w-full rounded border p-1.5 text-sm" placeholder="Yorum (isteğe bağlı)" value={comment} onChange={(e) => setComment(e.target.value)} />
+      <input className="w-full rounded border p-1.5 text-sm" placeholder="Comment (optional)" value={comment} onChange={(e) => setComment(e.target.value)} />
       {err && <p className="text-sm text-red-600">{err}</p>}
       <div className="flex gap-2">
-        <button disabled={busy} onClick={() => act(true)} className="rounded bg-green-600 px-3 py-1.5 text-sm text-white hover:bg-green-700 disabled:opacity-50">{mode === "PLANNER" ? "Onayla ve Müdüre Gönder" : "Onayla ve Aktifleştir"}</button>
-        <button disabled={busy} onClick={() => act(false)} className="rounded border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50">Reddet</button>
+        <button disabled={busy} onClick={() => act(true)} className="rounded bg-green-600 px-3 py-1.5 text-sm text-white hover:bg-green-700 disabled:opacity-50">{mode === "PLANNER" ? "Approve & Send to Manager" : "Approve & Activate"}</button>
+        <button disabled={busy} onClick={() => act(false)} className="rounded border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50">Reject</button>
       </div>
     </div>
   );

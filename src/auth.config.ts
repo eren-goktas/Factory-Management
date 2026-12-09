@@ -13,6 +13,7 @@ export const authConfig = {
       if (user) {
         token.id = user.id;
         token.role = (user as { role?: string }).role;
+        token.position = (user as { position?: string }).position ?? "";
       }
       return token;
     },
@@ -20,6 +21,7 @@ export const authConfig = {
       if (session.user) {
         session.user.id = token.id as string;
         session.user.role = token.role as string;
+        session.user.position = (token.position as string) ?? "";
       }
       return session;
     },
@@ -33,7 +35,7 @@ export const authConfig = {
         return isLoggedIn ? NextResponse.redirect(new URL("/", request.nextUrl)) : true;
       }
       if (!isLoggedIn) {
-        if (isApi) return NextResponse.json({ error: "Oturum açmanız gerekiyor" }, { status: 401 });
+        if (isApi) return NextResponse.json({ error: "You need to sign in" }, { status: 401 });
         return false; // /login sayfasına yönlendirilir
       }
       // API rol kontrolleri route handler'larda yapılır

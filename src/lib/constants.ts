@@ -1,46 +1,58 @@
-export const ROLES = ["ADMIN", "PLANNER", "MANAGER", "SUPERVISOR", "WORKER"] as const;
+export const ROLES = ["ADMIN", "PLANNER", "MANAGER", "SUPERVISOR", "MAINTENANCE", "WORKER"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
-  ADMIN: "Yönetici (Admin)",
-  PLANNER: "Planlamacı",
-  MANAGER: "Müdür",
-  SUPERVISOR: "Vardiya Şefi",
-  WORKER: "Çalışan",
+  ADMIN: "Administrator",
+  PLANNER: "Planner",
+  MANAGER: "Manager",
+  SUPERVISOR: "Shift Supervisor",
+  MAINTENANCE: "Maintenance Engineer",
+  WORKER: "Worker",
 };
 
-export const SCHEDULE_STATUSES = ["DRAFT", "PENDING", "APPROVED", "REJECTED"] as const;
+export const SCHEDULE_STATUSES = ["DRAFT", "PENDING", "APPROVED", "REJECTED", "SUPERSEDED"] as const;
 export type ScheduleStatus = (typeof SCHEDULE_STATUSES)[number];
 export const SCHEDULE_STATUS_LABELS: Record<ScheduleStatus, string> = {
-  DRAFT: "Taslak",
-  PENDING: "Onay Bekliyor",
-  APPROVED: "Onaylandı",
-  REJECTED: "Reddedildi",
+  DRAFT: "Draft",
+  PENDING: "Pending Approval",
+  APPROVED: "Approved (Active)",
+  REJECTED: "Rejected",
+  SUPERSEDED: "Superseded",
 };
 
 export const WORK_ORDER_STATUSES = ["PENDING", "SCHEDULED", "IN_PROGRESS", "COMPLETED", "DELAYED"] as const;
 export type WorkOrderStatus = (typeof WORK_ORDER_STATUSES)[number];
 export const WORK_ORDER_STATUS_LABELS: Record<WorkOrderStatus, string> = {
-  PENDING: "Planlanmadı",
-  SCHEDULED: "Planlandı",
-  IN_PROGRESS: "Başladı",
-  COMPLETED: "Tamamlandı",
-  DELAYED: "Gecikti",
+  PENDING: "Unscheduled",
+  SCHEDULED: "Scheduled",
+  IN_PROGRESS: "In Progress",
+  COMPLETED: "Completed",
+  DELAYED: "Delayed",
 };
 
 export const PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"] as const;
 export type Priority = (typeof PRIORITIES)[number];
-export const PRIORITY_LABELS: Record<Priority, string> = { LOW: "Düşük", MEDIUM: "Orta", HIGH: "Yüksek", URGENT: "Acil" };
+export const PRIORITY_LABELS: Record<Priority, string> = { LOW: "Low", MEDIUM: "Medium", HIGH: "High", URGENT: "Urgent" };
+
+export const WORK_ORDER_TYPE_LABELS: Record<string, string> = { PRODUCTION: "Production", MAINTENANCE: "Maintenance", BREAKDOWN: "Breakdown" };
+
+export const MACHINE_CATEGORIES = ["CNC", "LATHE", "PRESS", "WELDING", "GRINDING"] as const;
+export type MachineCategory = (typeof MACHINE_CATEGORIES)[number];
+
+/** BR-04: Planlama ufku (gün). Atamalar çizelge başlangıcından itibaren bu süre içinde kalmalıdır. */
+export const PLANNING_HORIZON_DAYS = 31;
 
 /** Hangi sayfaya hangi roller erişebilir (middleware ve menü bunu kullanır). */
 export const ROUTE_ACCESS: { prefix: string; roles: Role[] }[] = [
   { prefix: "/users", roles: ["ADMIN"] },
   { prefix: "/approvals", roles: ["PLANNER", "MANAGER", "ADMIN"] },
-  { prefix: "/schedules", roles: ["PLANNER", "MANAGER", "ADMIN"] },
+  { prefix: "/schedules", roles: ["PLANNER", "MANAGER", "SUPERVISOR", "WORKER", "ADMIN"] },
+  { prefix: "/parts", roles: ["PLANNER", "MANAGER", "SUPERVISOR", "ADMIN"] },
+  { prefix: "/capacity", roles: ["PLANNER", "MANAGER", "ADMIN"] },
+  { prefix: "/staff", roles: ["PLANNER", "MANAGER", "SUPERVISOR", "ADMIN"] },
   { prefix: "/work-orders", roles: ["PLANNER", "ADMIN"] },
-  { prefix: "/machines", roles: ["PLANNER", "ADMIN"] },
-  { prefix: "/supervisor", roles: ["SUPERVISOR", "MANAGER", "ADMIN"] },
-  { prefix: "/my-assignments", roles: ["WORKER", "SUPERVISOR", "ADMIN"] },
+  { prefix: "/machines", roles: ["PLANNER", "MAINTENANCE", "MANAGER", "ADMIN"] },
+  { prefix: "/reports", roles: ["PLANNER", "MANAGER", "ADMIN"] },
 ];
 
 export function canAccessPath(role: string | undefined, pathname: string): boolean {
@@ -51,4 +63,38 @@ export function canAccessPath(role: string | undefined, pathname: string): boole
   return !!role && rule.roles.includes(role as Role);
 }
 
-export const EDITABLE_SCHEDULE_STATUSES: ScheduleStatus[] = ["DRAFT", "REJECTED"];
+/** Planlamacının atama ekleyip değiştirebildiği çizelge durumları. */
+export function isEditableSchedule(status: string) {
+  return status === "DRAFT" || status === "REJECTED";
+}
+
+/** Bu roller yalnızca onaylı (aktif) çizelgeleri görür; taslak ve onay bekleyenler gizlidir. */
+export function seesApprovedOnly(role: string) {
+  return role === "SUPERVISOR" || role === "WORKER" || role === "MAINTENANCE";
+}
+
+/** Bakım dönemi kaydedebilen roller (FR-05). */
+export const MAINTENANCE_ROLES: Role[] = ["MAINTENANCE", "PLANNER", "ADMIN"];
+/** İş emri ilerleme durumunu güncelleyebilen roller (FR-08); API ve arayüz aynı listeyi kullanır. */
+export const PROGRESS_ROLES: Role[] = ["SUPERVISOR", "PLANNER", "ADMIN"];
+
+/** Atölye mevkileri: usta tüm makinelere bakar ve ayar yapar; operatör kendi makinesinde üretim girer; çırak yalnızca görür. */
+export const POSITIONS = ["USTA", "OPERATOR", "CIRAK"] as const;
+export type Position = (typeof POSITIONS)[number];
+export const POSITION_LABELS: Record<Position, string> = { USTA: "Setter (master)", OPERATOR: "Operator", CIRAK: "Apprentice" };
+export const POSITION_RANK: Record<string, number> = { USTA: 3, OPERATOR: 2, CIRAK: 1 };
+
+export const COMPLEXITIES = ["SIMPLE", "MEDIUM", "COMPLEX"] as const;
+export type Complexity = (typeof COMPLEXITIES)[number];
+export const COMPLEXITY_LABELS: Record<Complexity, string> = { SIMPLE: "Simple", MEDIUM: "Medium", COMPLEX: "Complex" };
+
+/** Üretim adedi/fire girebilir mi? Şef, planlamacı, admin ve ustalar her işe; operatör yalnızca kendi makinesindeki işe. */
+export function canReportProduction(user: { role: string; position?: string | null }, isOwnAssignment: boolean) {
+  if (PROGRESS_ROLES.includes(user.role as Role)) return true;
+  if (user.role !== "WORKER") return false;
+  if (user.position === "USTA") return true;
+  return user.position === "OPERATOR" && isOwnAssignment;
+}
+
+/** İzin kaydı girebilen roller. */
+export const ABSENCE_ROLES: Role[] = ["PLANNER", "SUPERVISOR", "ADMIN"];

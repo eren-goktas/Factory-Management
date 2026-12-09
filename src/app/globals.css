@@ -26,3 +26,10 @@
   * { @apply border-border; }
   body { @apply bg-slate-50 text-foreground; }
 }
+
+/* Yazdır / PDF: kenar menüsü ve düğmeler gizlenir */
+@media print {
+  aside, .no-print, button { display: none !important; }
+  body { background: white; }
+  main { padding: 0 !important; }
+}

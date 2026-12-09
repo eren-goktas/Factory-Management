@@ -1,6 +1,15 @@
 /**
  * Saf (DB'den bağımsız) çakışma tespiti ve çözüm önerisi mantığı.
- * Hem API hem istemci tarafında kullanılabilir; birim testleri tests/conflicts.test.ts içinde.
+ * Hem API hem istemci tarafında kullanılabilir; birim testleri tests/ altında.
+ *
+ * Kurallar (Lab 3):
+ *  - BR-01 OVERLAP: aynı makinede aynı anda iki iş olamaz.
+ *  - BR-02 MAINTENANCE: bakım/arıza dönemiyle örtüşen iş olamaz.
+ *  - BR-03 SHIFT: iş tek bir personelli vardiyanın içinde kalmalıdır (Lab 5 SC-02 / TC-03).
+ *  - FR-03 MACHINE_TYPE: iş, gerekli makine tipine (ve torna çubuk çapı kapasitesine) uygun bir makineye atanmalıdır.
+ *  - SEQUENCE: operasyon sırası; sonraki operasyon önceki bitmeden başlayamaz.
+ *  - OPERATOR: bir operatör aynı anda iki makinede olamaz. ABSENCE: o gün gelmeyen operatöre iş verilemez.
+ *  - STAFF: makinede gereken sayıda operatör olmalıdır.
  */
 
 export interface AssignmentLike {
@@ -11,6 +20,19 @@ export interface AssignmentLike {
   endTime: Date | string;
   isRemoved?: boolean;
   label?: string;
+  /** İş emrinin gerektirdiği makine tipi; boşsa kontrol edilmez. */
+  requiredCategory?: string | null;
+  /** Parçanın çubuk çapı (mm); makinenin kapasitesini aşmamalı. */
+  requiredDiameter?: number | null;
+  /** Önceki operasyonun iş emri. */
+  predecessorWorkOrderId?: string | null;
+  /** Atamadaki operatörler; verilmezse operatör kuralları kontrol edilmez. */
+  operatorIds?: string[];
+}
+
+export interface ConflictExtras {
+  absences?: { userId: string; date: Date | string }[];
+  people?: { id: string; name: string }[];
 }
 
 export interface MaintenanceLike {
@@ -25,9 +47,31 @@ export interface MachineLike {
   id: string;
   name: string;
   isActive?: boolean;
+  category?: string | null;
+  maxBarDiameter?: number | null;
+  operatorsRequired?: number;
 }
 
-export type ConflictType = "OVERLAP" | "MAINTENANCE";
+export interface ShiftLike {
+  id: string;
+  name?: string;
+  startTime: Date | string;
+  endTime: Date | string;
+  isStaffed?: boolean;
+}
+
+export type ConflictType = "OVERLAP" | "MAINTENANCE" | "SHIFT" | "MACHINE_TYPE" | "SEQUENCE" | "OPERATOR" | "ABSENCE" | "STAFF";
+
+export const CONFLICT_TYPE_LABELS: Record<ConflictType, string> = {
+  OVERLAP: "Machine overlap",
+  MAINTENANCE: "Maintenance/breakdown overlap",
+  SHIFT: "Shift boundary",
+  MACHINE_TYPE: "Machine type mismatch",
+  SEQUENCE: "Operation sequence",
+  OPERATOR: "Operator double-booked",
+  ABSENCE: "Operator absent",
+  STAFF: "Missing operator",
+};
 
 export interface Suggestion {
   assignmentId: string;
@@ -51,6 +95,7 @@ export interface Conflict {
 
 type TimeLike = Date | string | number;
 const t = (d: TimeLike) => new Date(d).getTime();
+const iso = (n: number) => new Date(n).toISOString();
 
 /** [aStart, aEnd) ile [bStart, bEnd) aralıkları kesişiyor mu? Uç uca değmek çakışma sayılmaz. */
 export function overlaps(aStart: TimeLike, aEnd: TimeLike, bStart: TimeLike, bEnd: TimeLike) {
@@ -58,22 +103,44 @@ export function overlaps(aStart: TimeLike, aEnd: TimeLike, bStart: TimeLike, bEn
 }
 
 function fmt(d: number) {
-  return new Date(d).toLocaleString("tr-TR", {
+  return new Date(d).toLocaleString("en-GB", {
     timeZone: "Europe/Istanbul", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
   });
 }
+
+const staffedOnly = (shifts: ShiftLike[]) => shifts.filter((s) => s.isStaffed !== false);
+
+/** Aralık tek bir personelli vardiyanın içinde mi? Hiç vardiya tanımlı değilse kontrol yapılmaz. */
+export function fitsShift(start: TimeLike, end: TimeLike, shifts: ShiftLike[]) {
+  if (!shifts.length) return true;
+  return staffedOnly(shifts).some((s) => t(s.startTime) <= t(start) && t(end) <= t(s.endTime));
+}
+
+/** Makine, işin gerektirdiği tipe ve çubuk çapına uygun mu? Bilinmeyen değerler uygun sayılır. */
+export function machineFits(a: Pick<AssignmentLike, "requiredCategory" | "requiredDiameter">, m: MachineLike | undefined) {
+  const typeOk = !a.requiredCategory || !m?.category || a.requiredCategory === m.category;
+  const diameterOk = a.requiredDiameter == null || m?.maxBarDiameter == null || a.requiredDiameter <= m.maxBarDiameter;
+  return typeOk && diameterOk;
+}
+
+const dayKey = (d: TimeLike) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime(); };
 
 export function detectConflicts(
   assignments: AssignmentLike[],
   maintenance: MaintenanceLike[],
   machines: MachineLike[] = [],
+  shifts: ShiftLike[] = [],
+  extras: ConflictExtras = {},
 ): Conflict[] {
   const active = assignments.filter((a) => !a.isRemoved);
-  const machineName = (id: string) => machines.find((m) => m.id === id)?.name ?? id;
+  const machine = (id: string) => machines.find((m) => m.id === id);
+  const machineName = (id: string) => machine(id)?.name ?? id;
   const label = (a: AssignmentLike) => a.label ?? a.id;
+  const person = (id: string) => extras.people?.find((p) => p.id === id)?.name ?? id;
+  const ctx = { assignments: active, maintenance, machines, shifts };
   const conflicts: Conflict[] = [];
 
-  // 1) Aynı makinede çakışan atamalar
+  // 1) BR-01: aynı makinede çakışan atamalar
   for (let i = 0; i < active.length; i++) {
     for (let j = i + 1; j < active.length; j++) {
       const a = active[i];
@@ -89,16 +156,16 @@ export function detectConflicts(
         type: "OVERLAP",
         machineId: a.machineId,
         assignmentIds: [a.id, b.id],
-        startTime: new Date(start).toISOString(),
-        endTime: new Date(end).toISOString(),
-        message: `${machineName(a.machineId)} üzerinde ${label(a)} ile ${label(b)} aynı anda planlanmış (${fmt(start)} – ${fmt(end)}).`,
-        suggestions: suggestFor(toMove, active, maintenance, machines),
+        startTime: iso(start),
+        endTime: iso(end),
+        message: `${label(a)} and ${label(b)} are scheduled at the same time on ${machineName(a.machineId)} (${fmt(start)} – ${fmt(end)}).`,
+        suggestions: suggestFor(toMove, ctx),
       });
     }
   }
 
-  // 2) Bakım dönemiyle örtüşen atamalar
   for (const a of active) {
+    // 2) BR-02: bakım/arıza dönemiyle örtüşen atamalar
     for (const m of maintenance) {
       if (m.machineId !== a.machineId) continue;
       if (!overlaps(a.startTime, a.endTime, m.startTime, m.endTime)) continue;
@@ -108,18 +175,123 @@ export function detectConflicts(
         machineId: a.machineId,
         assignmentIds: [a.id],
         maintenanceId: m.id,
-        startTime: new Date(Math.max(t(a.startTime), t(m.startTime))).toISOString(),
-        endTime: new Date(Math.min(t(a.endTime), t(m.endTime))).toISOString(),
-        message: `${label(a)}, ${machineName(a.machineId)} makinesinin bakım dönemiyle örtüşüyor (${fmt(t(m.startTime))} – ${fmt(t(m.endTime))}${m.description ? `: ${m.description}` : ""}).`,
-        suggestions: suggestFor(a, active, maintenance, machines),
+        startTime: iso(Math.max(t(a.startTime), t(m.startTime))),
+        endTime: iso(Math.min(t(a.endTime), t(m.endTime))),
+        message: `${label(a)} overlaps a maintenance period of ${machineName(a.machineId)} (${fmt(t(m.startTime))} – ${fmt(t(m.endTime))}${m.description ? `: ${m.description}` : ""}).`,
+        suggestions: suggestFor(a, ctx),
       });
+    }
+
+    // 3) BR-03: vardiya sınırı
+    if (!fitsShift(a.startTime, a.endTime, shifts)) {
+      const holder = staffedOnly(shifts).find((s) => t(s.startTime) <= t(a.startTime) && t(a.startTime) < t(s.endTime));
+      conflicts.push({
+        id: `shift:${a.id}`,
+        type: "SHIFT",
+        machineId: a.machineId,
+        assignmentIds: [a.id],
+        startTime: iso(t(a.startTime)),
+        endTime: iso(t(a.endTime)),
+        message: holder
+          ? `${label(a)} (${fmt(t(a.startTime))} – ${fmt(t(a.endTime))}) runs past the end of ${holder.name ?? "the shift"} (${fmt(t(holder.endTime))}).`
+          : `${label(a)} (${fmt(t(a.startTime))} – ${fmt(t(a.endTime))}) is not within a staffed shift.`,
+        suggestions: suggestFor(a, ctx),
+      });
+    }
+
+    // 4) FR-03: makine tipi uyumu
+    const m = machine(a.machineId);
+    if (!machineFits(a, m)) {
+      conflicts.push({
+        id: `type:${a.id}`,
+        type: "MACHINE_TYPE",
+        machineId: a.machineId,
+        assignmentIds: [a.id],
+        startTime: iso(t(a.startTime)),
+        endTime: iso(t(a.endTime)),
+        message: a.requiredCategory && m?.category && a.requiredCategory !== m.category
+          ? `${label(a)} requires a ${a.requiredCategory} machine, but ${machineName(a.machineId)} is ${m.category}.`
+          : `${label(a)} needs Ø${a.requiredDiameter} mm bar stock, ${machineName(a.machineId)} takes at most Ø${m?.maxBarDiameter} mm.`,
+        suggestions: suggestFor(a, ctx),
+      });
+    }
+
+    // 5) Operasyon sırası: öncül iş bu çizelgede planlıysa, bu iş onun son parçası bitmeden başlayamaz
+    if (a.predecessorWorkOrderId) {
+      const pred = active.filter((x) => x.workOrderId === a.predecessorWorkOrderId);
+      const predEnd = pred.length ? Math.max(...pred.map((x) => t(x.endTime))) : null;
+      if (predEnd != null && t(a.startTime) < predEnd) {
+        conflicts.push({
+          id: `sequence:${a.id}`,
+          type: "SEQUENCE",
+          machineId: a.machineId,
+          assignmentIds: [a.id],
+          startTime: iso(t(a.startTime)),
+          endTime: iso(predEnd),
+          message: `${label(a)} starts before the previous operation (${label(pred[0])}) finishes at ${fmt(predEnd)}.`,
+          suggestions: [],
+        });
+      }
+    }
+
+    if (a.operatorIds) {
+      // 6) Eksik operatör
+      const need = m?.operatorsRequired ?? 1;
+      if (a.operatorIds.length < need) {
+        conflicts.push({
+          id: `staff:${a.id}`,
+          type: "STAFF",
+          machineId: a.machineId,
+          assignmentIds: [a.id],
+          startTime: iso(t(a.startTime)),
+          endTime: iso(t(a.endTime)),
+          message: `${machineName(a.machineId)} needs ${need} operator(s), ${label(a)} has ${a.operatorIds.length}.`,
+          suggestions: [],
+        });
+      }
+      // 7) İzinli operatör
+      for (const u of a.operatorIds) {
+        if ((extras.absences ?? []).some((x) => x.userId === u && dayKey(x.date) === dayKey(a.startTime))) {
+          conflicts.push({
+            id: `absence:${a.id}:${u}`,
+            type: "ABSENCE",
+            machineId: a.machineId,
+            assignmentIds: [a.id],
+            startTime: iso(t(a.startTime)),
+            endTime: iso(t(a.endTime)),
+            message: `${person(u)} is absent that day and cannot work on ${label(a)}.`,
+            suggestions: [],
+          });
+        }
+      }
+    }
+  }
+
+  // 8) Aynı operatör aynı anda iki farklı makinede
+  for (let i = 0; i < active.length; i++) {
+    for (let j = i + 1; j < active.length; j++) {
+      const a = active[i], b = active[j];
+      if (a.machineId === b.machineId || !a.operatorIds || !b.operatorIds) continue;
+      if (!overlaps(a.startTime, a.endTime, b.startTime, b.endTime)) continue;
+      for (const u of a.operatorIds.filter((x) => b.operatorIds!.includes(x))) {
+        conflicts.push({
+          id: `operator:${a.id}:${b.id}:${u}`,
+          type: "OPERATOR",
+          machineId: b.machineId,
+          assignmentIds: [a.id, b.id],
+          startTime: iso(Math.max(t(a.startTime), t(b.startTime))),
+          endTime: iso(Math.min(t(a.endTime), t(b.endTime))),
+          message: `${person(u)} is scheduled on ${machineName(a.machineId)} (${label(a)}) and ${machineName(b.machineId)} (${label(b)}) at the same time.`,
+          suggestions: [],
+        });
+      }
     }
   }
 
   return conflicts;
 }
 
-/** Bir makinede, verilen andan sonra süre kadar boş olan ilk başlangıcı bulur. */
+/** Bir makinede, verilen andan sonra süre kadar boş olan ilk başlangıcı bulur (vardiya dikkate alınmaz). */
 export function findNextFreeSlot(
   machineId: string,
   from: number,
@@ -149,6 +321,32 @@ export function findNextFreeSlot(
   return start;
 }
 
+/**
+ * Makinede hem boş hem de tek bir personelli vardiyaya sığan ilk başlangıcı bulur.
+ * Uygun yer yoksa null döner.
+ */
+export function findNextValidSlot(
+  machineId: string,
+  from: number,
+  durationMs: number,
+  assignments: AssignmentLike[],
+  maintenance: MaintenanceLike[],
+  shifts: ShiftLike[],
+  excludeId?: string,
+): number | null {
+  const staffed = staffedOnly(shifts).sort((x, y) => t(x.startTime) - t(y.startTime));
+  let cursor = from;
+  for (let guard = 0; guard < 500; guard++) {
+    const start = findNextFreeSlot(machineId, cursor, durationMs, assignments, maintenance, excludeId);
+    if (!shifts.length || fitsShift(start, start + durationMs, staffed)) return start;
+    // İşi taşıyabilecek bir sonraki vardiyanın başına geç
+    const next = staffed.find((s) => t(s.endTime) > start && t(s.endTime) - Math.max(t(s.startTime), start) >= durationMs);
+    if (!next) return null;
+    cursor = Math.max(t(next.startTime), start + 1);
+  }
+  return null;
+}
+
 export function isSlotFree(
   machineId: string,
   start: number,
@@ -165,35 +363,40 @@ export function isSlotFree(
 
 function suggestFor(
   a: AssignmentLike,
-  assignments: AssignmentLike[],
-  maintenance: MaintenanceLike[],
-  machines: MachineLike[],
+  ctx: { assignments: AssignmentLike[]; maintenance: MaintenanceLike[]; machines: MachineLike[]; shifts: ShiftLike[] },
 ): Suggestion[] {
+  const { assignments, maintenance, machines, shifts } = ctx;
   const start = t(a.startTime);
   const dur = t(a.endTime) - start;
   const suggestions: Suggestion[] = [];
   const name = (id: string) => machines.find((m) => m.id === id)?.name ?? id;
   const label = a.label ?? a.id;
+  const current = machines.find((m) => m.id === a.machineId);
 
-  // Aynı saatte boş olan başka bir makine
-  for (const m of machines) {
-    if (m.id === a.machineId || m.isActive === false) continue;
-    if (isSlotFree(m.id, start, start + dur, assignments, maintenance, a.id)) {
-      suggestions.push({
-        assignmentId: a.id, machineId: m.id,
-        startTime: new Date(start).toISOString(), endTime: new Date(start + dur).toISOString(),
-        text: `${label} işini aynı saatte ${name(m.id)} makinesine taşı`,
-      });
-      break;
+  // Aynı saatte boş, uygun tipte başka bir makine (vardiyaya da sığıyorsa)
+  if (fitsShift(start, start + dur, shifts)) {
+    for (const m of machines) {
+      if (m.id === a.machineId || m.isActive === false || !machineFits(a, m)) continue;
+      if (isSlotFree(m.id, start, start + dur, assignments, maintenance, a.id)) {
+        suggestions.push({
+          assignmentId: a.id, machineId: m.id, startTime: iso(start), endTime: iso(start + dur),
+          text: `Move ${label} to ${name(m.id)} at the same time`,
+        });
+        break;
+      }
     }
   }
 
-  // Aynı makinede bir sonraki boş zaman dilimi
-  const next = findNextFreeSlot(a.machineId, start, dur, assignments, maintenance, a.id);
-  suggestions.push({
-    assignmentId: a.id, machineId: a.machineId,
-    startTime: new Date(next).toISOString(), endTime: new Date(next + dur).toISOString(),
-    text: `${label} işini ${name(a.machineId)} üzerinde ${fmt(next)} saatine ertele`,
-  });
+  // Aynı (uygunsa) makinede, vardiyaya sığan bir sonraki boş zaman
+  const target = machineFits(a, current) ? a.machineId : machines.find((m) => m.isActive !== false && machineFits(a, m))?.id;
+  if (target) {
+    const next = findNextValidSlot(target, start, dur, assignments, maintenance, shifts, a.id);
+    if (next != null) {
+      suggestions.push({
+        assignmentId: a.id, machineId: target, startTime: iso(next), endTime: iso(next + dur),
+        text: `Postpone ${label} on ${name(target)} to ${fmt(next)}`,
+      });
+    }
+  }
   return suggestions;
 }

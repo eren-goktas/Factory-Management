@@ -34,8 +34,8 @@ export function changeKind(a: ChangeTrackable & { isNew?: boolean; isModified?: 
 }
 
 export const CHANGE_META: Record<ChangeKind, { icon: string; label: string }> = {
-  NEW: { icon: "✚", label: "Yeni" },
-  MODIFIED: { icon: "✎", label: "Değişti" },
-  REMOVED: { icon: "✖", label: "Kaldırıldı" },
-  UNCHANGED: { icon: "", label: "Değişmedi" },
+  NEW: { icon: "✚", label: "New" },
+  MODIFIED: { icon: "✎", label: "Changed" },
+  REMOVED: { icon: "✖", label: "Removed" },
+  UNCHANGED: { icon: "", label: "Unchanged" },
 };

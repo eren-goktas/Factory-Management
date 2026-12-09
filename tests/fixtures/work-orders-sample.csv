@@ -1,0 +1,9 @@
+WorkOrderID,ProductType,Quantity,EstimatedMinutes,Priority,DueDate,RequiredMachineType,Status
+WO-1001,Shaft A,120,120,High,2026-11-03,CNC,Queued
+WO-1002,Bracket B,200,90,Normal,2026-11-04,Press,Queued
+WO-1003,Shaft C,80,180,Urgent,2026-11-03,CNC,Queued
+WO-1004,Box D,300,60,Low,2026-11-05,Packaging,Queued
+WO-1005,Bracket E,150,150,High,2026-11-04,Press,Queued
+WO-1006,Shaft F,100,90,Normal,2026-11-05,CNC,Queued
+WO-1007,Box G,240,120,Normal,2026-11-04,Packaging,Queued
+WO-1008,Bracket H,75,90,Urgent,2026-11-03,Press,Queued

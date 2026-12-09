@@ -30,12 +30,12 @@ export async function scoreCandidates(workOrderId: string): Promise<Candidate[]>
       if (required.length === 0 || matched.length > 0) {
         const pts = required.length ? Math.round((40 * matched.length) / required.length) : 40;
         score += pts;
-        reasons.push(required.length ? `Beceri eşleşmesi: ${matched.join(", ")} (+${pts})` : "Özel beceri gerekmiyor (+40)");
-      } else reasons.push("Gerekli beceri yok (0)");
+        reasons.push(required.length ? `Skill match: ${matched.join(", ")} (+${pts})` : "No special skill required (+40)");
+      } else reasons.push("Missing required skill (0)");
       const conflict = t.workOrders.some((o) => o.plannedStart && o.plannedEnd && o.plannedStart < end && o.plannedEnd > start);
-      if (conflict) { score -= 50; reasons.push("Bu tarihlerde başka görevi var (-50)"); }
-      else if (wo.priority === "URGENT") { score += 20; reasons.push("Acil iş için müsait (+20)"); }
-      if (t.workOrders.length === minLoad) { score += 10; reasons.push(`En düşük iş yükü: ${t.workOrders.length} görev (+10)`); }
+      if (conflict) { score -= 50; reasons.push("Has another task in this period (-50)"); }
+      else if (wo.priority === "URGENT") { score += 20; reasons.push("Available for urgent job (+20)"); }
+      if (t.workOrders.length === minLoad) { score += 10; reasons.push(`Lowest workload: ${t.workOrders.length} tasks (+10)`); }
       return { userId: t.id, name: t.name, score, reasons };
     })
     .sort((a, b) => b.score - a.score);
@@ -45,7 +45,7 @@ export async function scoreCandidates(workOrderId: string): Promise<Candidate[]>
 export async function runAiAssign(workOrderId: string, actorId?: string) {
   const candidates = await scoreCandidates(workOrderId);
   const best = candidates[0];
-  if (!best) throw new Error("Uygun teknisyen bulunamadı");
+  if (!best) throw new Error("No suitable technician found");
   const before = await prisma.workOrder.findUniqueOrThrow({ where: { id: workOrderId } });
   const wo = await prisma.workOrder.update({
     where: { id: workOrderId },
@@ -57,9 +57,9 @@ export async function runAiAssign(workOrderId: string, actorId?: string) {
     },
   });
   await prisma.approvalEvent.create({
-    data: { workOrderId, fromStatus: before.approvalStatus, toStatus: "AI_SUGGESTED", userId: actorId ?? null, note: `AI önerisi: ${best.name} (skor ${best.score})` },
+    data: { workOrderId, fromStatus: before.approvalStatus, toStatus: "AI_SUGGESTED", userId: actorId ?? null, note: `AI suggestion: ${best.name} (score ${best.score})` },
   });
-  await notifyRole("PLANNER", `AI önerisi hazır: ${wo.code} → ${best.name}`, "/approvals");
+  await notifyRole("PLANNER", `AI suggestion ready: ${wo.code} → ${best.name}`, "/approvals");
   return { workOrder: wo, suggestion: best, candidates };
 }
 

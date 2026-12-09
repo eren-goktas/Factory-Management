@@ -26,16 +26,16 @@ export async function PATCH(req: Request) {
   if (!parsed.success) return zodError(parsed.error);
   const { workOrderId, action, workerId, comment } = parsed.data;
   const rule = RULES[action];
-  if (!(rule.roles as readonly string[]).includes(user.role)) return jsonError("Bu işlem için yetkiniz yok", 403);
+  if (!(rule.roles as readonly string[]).includes(user.role)) return jsonError("You are not allowed to do this", 403);
 
   const wo = await prisma.workOrder.findUnique({ where: { id: workOrderId } });
-  if (!wo) return jsonError("İş emri bulunamadı", 404);
-  if (wo.approvalStatus !== rule.from) return jsonError(`Bu iş emri şu an bu işlem için uygun değil (durum: ${wo.approvalStatus})`, 409);
+  if (!wo) return jsonError("Work order not found", 404);
+  if (wo.approvalStatus !== rule.from) return jsonError(`This work order is not eligible for this action (status: ${wo.approvalStatus})`, 409);
 
   const data: Record<string, unknown> = { approvalStatus: rule.to };
   if (action === "PLANNER_APPROVE") {
     const chosen = workerId ?? wo.aiSuggestedWorkerId;
-    if (!chosen) return jsonError("Atanacak teknisyen seçilmedi");
+    if (!chosen) return jsonError("No technician selected");
     data.workerId = chosen;
   }
   if (action === "MANAGER_APPROVE") { data.assignedAt = new Date(); data.status = "SCHEDULED"; }
@@ -43,12 +43,12 @@ export async function PATCH(req: Request) {
   const updated = await prisma.workOrder.update({ where: { id: wo.id }, data, include: { worker: true } });
   const changed = action === "PLANNER_APPROVE" && workerId && workerId !== wo.aiSuggestedWorkerId;
   await prisma.approvalEvent.create({
-    data: { workOrderId: wo.id, fromStatus: wo.approvalStatus, toStatus: rule.to, userId: user.id, note: [changed ? "Teknisyen değiştirildi" : null, comment].filter(Boolean).join(" · ") || null },
+    data: { workOrderId: wo.id, fromStatus: wo.approvalStatus, toStatus: rule.to, userId: user.id, note: [changed ? "Technician changed" : null, comment].filter(Boolean).join(" · ") || null },
   });
 
-  if (action === "PLANNER_APPROVE") await notifyRole("MANAGER", `Onayınızı bekliyor: ${wo.code}`, "/approvals");
+  if (action === "PLANNER_APPROVE") await notifyRole("MANAGER", `Awaiting your approval: ${wo.code}`, "/approvals");
   if (action === "MANAGER_APPROVE" && updated.workerId)
-    await prisma.notification.create({ data: { userId: updated.workerId, title: `Yeni görev atandı: ${wo.code}`, link: `/work-orders/${wo.id}` } });
+    await prisma.notification.create({ data: { userId: updated.workerId, title: `New task assigned: ${wo.code}`, link: `/work-orders/${wo.id}` } });
   if (rule.to === "REJECTED") await notifyRole("PLANNER", `Reddedildi: ${wo.code}${comment ? ` — ${comment}` : ""}`, "/approvals");
 
   return NextResponse.json(updated);
