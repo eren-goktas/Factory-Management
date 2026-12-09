@@ -1,10 +1,28 @@
 # Factory Production Scheduling System
 
+[![CI](https://github.com/eren-goktas/Factory-Management/actions/workflows/ci.yml/badge.svg?branch=improve/requirements-alignment)](https://github.com/eren-goktas/Factory-Management/actions/workflows/ci.yml)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/eren-goktas/Factory-Management?ref=improve/requirements-alignment&quickstart=1)
+
 SDST group project of team **Masked Five** — Mert Türkoğlu, Arda Efe Turhan, Beren Fıçıcı, Serhat Nazım Yeşilyurt, Eren Göktaş.
 
 A web application that replaces Excel/whiteboard production planning with one shared, conflict-checked schedule: work orders and part routings, machine and crew assignment, automatic planning, maintenance and breakdowns, two-step approval, shop-floor progress, reports and capacity/feasibility checks.
 
+## Quick start — pick one
+
+| Where | What to do | Needs |
+|---|---|---|
+| **Read the documents** | Open [`docs/`](docs/README.md) and click a PDF | Nothing |
+| **In the browser (GitHub Codespaces)** | Click **Open in GitHub Codespaces** above → *Create codespace*. Setup and demo data run by themselves and the app opens in a new tab after ~2–3 minutes. | A GitHub account (free: 60 h/month) |
+| **Windows** | Download or clone the repo, double-click **`start-windows.bat`** | [Node.js LTS](https://nodejs.org) |
+| **Mac / Linux** | Run `./start-mac-linux.sh` in the repo folder | [Node.js LTS](https://nodejs.org) |
+| **By hand** | `npm install` → `npm run setup` → `npm run dev` → http://localhost:3000 | Node.js 20+ |
+
+Sign in with **planner@factory.com / planner123** (other roles below). To start again from clean demo data: `npm run db:reset`.
+
 > **Reviewers start here:** [`docs/`](docs/README.md) holds the merged team documentation (Labs 2–7) and each member's individual Lab 7 detailed design (Word + PDF), all diagrams and the test evidence.
+
+> Until pull request #3 is merged, the code and documents live on the branch `improve/requirements-alignment`. Clone it with
+> `git clone -b improve/requirements-alignment https://github.com/eren-goktas/Factory-Management.git`
 
 ## Documentation
 
@@ -45,10 +63,8 @@ Next.js 14 (App Router, React, Tailwind) · NextAuth v5 · Prisma 5 + SQLite · 
 
 ```bash
 npm install
-cp .env.example .env            # Windows: copy .env.example .env
-npx prisma db push
-npx tsx prisma/seed.ts          # demo data
-npm run dev                     # http://localhost:3000
+npm run setup        # creates .env, the SQLite database and the demo data
+npm run dev          # http://localhost:3000
 ```
 
 Demo accounts (local seed data only):
@@ -65,7 +81,7 @@ Demo accounts (local seed data only):
 ## Tests
 
 ```bash
-npm test                        # 68 unit tests
+npm test                        # 68 unit tests (also run by GitHub Actions CI on every push)
 npm run lint
 node scripts/acceptance.mjs     # 74 end-to-end checks; needs `npm run dev`; changes data
 npm run db:reset                # restore demo data afterwards
