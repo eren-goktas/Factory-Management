@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { MACHINE_CATEGORIES, PRIORITY_LABELS, WORK_ORDER_STATUS_LABELS, WORK_ORDER_TYPE_LABELS, type Priority, type WorkOrderStatus } from "@/lib/roles-and-statuses";
 import { IMPORT_COLUMNS, type ImportRowError } from "@/lib/work-orders";
-import { formatDate } from "@/lib/date-format";
+import { formatDate, formatDuration, hoursFromParts } from "@/lib/date-format";
 import ExportButtons from "@/components/ExportButtons";
 import PartPhoto from "@/components/PartPhoto";
 import TaskProgressBar from "@/components/TaskProgressBar";
@@ -13,7 +13,7 @@ type WO = {
   steps?: { isDone: boolean; durationMinutes: number }[];
 };
 type ImportState = { msg: string; errors: ImportRowError[]; warnings: ImportRowError[] };
-const empty = { code: "", description: "", durationHours: "2", quantity: "", dueDate: "", priority: "MEDIUM", machineCategory: "" };
+const empty = { code: "", description: "", durationH: "2", durationM: "0", quantity: "", dueDate: "", priority: "MEDIUM", machineCategory: "" };
 const NO_IMPORT: ImportState = { msg: "", errors: [], warnings: [] };
 
 /** zod flatten() çıktısını okunur tek satıra çevirir. */
@@ -39,7 +39,10 @@ export default function WorkOrdersPage() {
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
-    const r = await fetch("/api/work-orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) });
+    const { durationH, durationM, ...rest } = f;
+    const durationHours = hoursFromParts(durationH, durationM);
+    if (durationHours <= 0) { setMsg("Duration must be greater than zero"); return; }
+    const r = await fetch("/api/work-orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...rest, durationHours }) });
     if (r.ok) { setF(empty); setMsg("Work order created and added to the planning queue."); } else setMsg(errorText(await r.json()));
     load();
   }
@@ -65,7 +68,12 @@ export default function WorkOrdersPage() {
       <form onSubmit={create} className="grid grid-cols-2 gap-2 rounded border bg-white p-3 text-sm md:grid-cols-4">
         <label className="flex flex-col">Code<input required placeholder="e.g. WO-1009" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} className="rounded border px-2 py-1" /></label>
         <label className="col-span-1 flex flex-col md:col-span-3">Product / description<input required placeholder="e.g. Shaft A" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} className="rounded border px-2 py-1" /></label>
-        <label className="flex flex-col">Duration (h)<input type="number" min={0.25} step={0.25} required value={f.durationHours} onChange={(e) => setF({ ...f, durationHours: e.target.value })} className="rounded border px-2 py-1" /></label>
+        <div className="flex flex-col">Duration
+          <div className="flex items-center gap-1">
+            <input type="number" min={0} max={744} step={1} required aria-label="Hours" value={f.durationH} onChange={(e) => setF({ ...f, durationH: e.target.value })} className="w-16 rounded border px-2 py-1" /> h
+            <input type="number" min={0} max={59} step={1} aria-label="Minutes" value={f.durationM} onChange={(e) => setF({ ...f, durationM: e.target.value })} className="w-16 rounded border px-2 py-1" /> min
+          </div>
+        </div>
         <label className="flex flex-col">Quantity<input type="number" min={1} step={1} value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} className="rounded border px-2 py-1" /></label>
         <label className="flex flex-col">Due date<input type="date" value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value })} className="rounded border px-2 py-1" /></label>
         <label className="flex flex-col">Priority
@@ -132,7 +140,7 @@ export default function WorkOrdersPage() {
               </div>
             </td>
             <td className="p-2">{WORK_ORDER_TYPE_LABELS[w.type] ?? w.type}</td>
-            <td className="p-2">{w.durationHours} h</td>
+            <td className="p-2">{formatDuration(w.durationHours)}</td>
             <td className="p-2">{w.quantity ?? "—"}</td>
             <td className="p-2">{formatDate(w.dueDate)}</td>
             <td className="p-2">{PRIORITY_LABELS[w.priority as Priority] ?? w.priority}</td>
