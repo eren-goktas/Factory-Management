@@ -14,8 +14,13 @@ export async function scoreCandidates(workOrderId: string): Promise<Candidate[]>
   const start = wo.plannedStart ?? new Date();
   const end = wo.plannedEnd ?? new Date(start.getTime() + wo.durationHours * 3600_000);
 
+  // Absence.date is the start of the day: an absence overlaps the job when date > start − 24 h and date < end.
   const techs = await prisma.user.findMany({
-    where: { role: { in: ["WORKER", "SUPERVISOR"] } },
+    where: {
+      role: { in: ["WORKER", "SUPERVISOR"] },
+      isActive: true,
+      absences: { none: { date: { gt: new Date(start.getTime() - 24 * 3600_000), lt: end } } },
+    },
     include: { workOrders: { where: { id: { not: wo.id }, completedAt: null, approvalStatus: { not: "REJECTED" } } } },
   });
   const loads = techs.map((t) => t.workOrders.length);

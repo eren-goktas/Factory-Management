@@ -1,7 +1,7 @@
 /** FR-09 rapor hesapları ve NFR-04 sayfa erişim kuralları. */
 import { describe, it, expect } from "vitest";
 import { delayedWorkOrders, machineUtilization } from "@/lib/reports";
-import { canAccessPath, isEditableSchedule, seesApprovedOnly } from "@/lib/roles-and-statuses";
+import { canAccessPath, canUpdateTaskSteps, canViewWorkOrder, isEditableSchedule, seesApprovedOnly } from "@/lib/roles-and-statuses";
 
 const at = (h: number) => new Date(Date.UTC(2026, 10, 3) + h * 3600_000);
 
@@ -62,5 +62,30 @@ describe("rol erişimi (FR-10, NFR-04)", () => {
     expect(isEditableSchedule("REJECTED")).toBe(true);
     expect(isEditableSchedule("APPROVED")).toBe(false);
     expect(isEditableSchedule("SUPERSEDED")).toBe(false);
+  });
+});
+
+describe("maintenance task steps: who may see and tick them", () => {
+  const ali = { id: "ali", role: "WORKER" };
+  const elif = { id: "elif", role: "WORKER" };
+  it("the assigned technician can tick the steps; another worker cannot", () => {
+    expect(canUpdateTaskSteps(ali, "ali")).toBe(true);
+    expect(canUpdateTaskSteps(elif, "ali")).toBe(false);
+  });
+  it("supervisor, planner and admin can tick any task", () => {
+    for (const role of ["SUPERVISOR", "PLANNER", "ADMIN"]) expect(canUpdateTaskSteps({ id: "x", role }, "ali")).toBe(true);
+  });
+  it("manager and maintenance engineer can no longer tick someone else's task", () => {
+    for (const role of ["MANAGER", "MAINTENANCE"]) expect(canUpdateTaskSteps({ id: "x", role }, "ali")).toBe(false);
+  });
+  it("an unassigned task can only be ticked by supervisor, planner or admin", () => {
+    expect(canUpdateTaskSteps(ali, null)).toBe(false);
+    expect(canUpdateTaskSteps({ id: "s", role: "SUPERVISOR" }, null)).toBe(true);
+  });
+  it("a worker sees only their own task or a job they operate; other roles see all", () => {
+    expect(canViewWorkOrder(ali, "ali", false)).toBe(true);
+    expect(canViewWorkOrder(elif, "ali", false)).toBe(false);
+    expect(canViewWorkOrder(elif, null, true)).toBe(true);
+    expect(canViewWorkOrder({ id: "m", role: "MANAGER" }, "ali", false)).toBe(true);
   });
 });
