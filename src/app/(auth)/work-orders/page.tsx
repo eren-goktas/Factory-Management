@@ -70,8 +70,8 @@ export default function WorkOrdersPage() {
         <label className="col-span-1 flex flex-col md:col-span-3">Product / description<input required placeholder="e.g. Shaft A" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} className="rounded border px-2 py-1" /></label>
         <div className="flex flex-col">Duration
           <div className="flex items-center gap-1">
-            <input type="number" min={0} max={744} step={1} required aria-label="Hours" value={f.durationH} onChange={(e) => setF({ ...f, durationH: e.target.value })} className="w-16 rounded border px-2 py-1" /> h
-            <input type="number" min={0} max={59} step={1} aria-label="Minutes" value={f.durationM} onChange={(e) => setF({ ...f, durationM: e.target.value })} className="w-16 rounded border px-2 py-1" /> min
+            <input type="number" min={0} max={744} step={1} required aria-label="Hours" value={f.durationH} onChange={(e) => setF({ ...f, durationH: e.target.value })} className="w-16 min-w-0 flex-1 rounded border px-2 py-1" /> h
+            <input type="number" min={0} max={59} step={1} aria-label="Minutes" value={f.durationM} onChange={(e) => setF({ ...f, durationM: e.target.value })} className="w-16 min-w-0 flex-1 rounded border px-2 py-1" /> min
           </div>
         </div>
         <label className="flex flex-col">Quantity<input type="number" min={1} step={1} value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} className="rounded border px-2 py-1" /></label>
