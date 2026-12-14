@@ -8,7 +8,7 @@ import ScheduleGanttBoard, { DRAG_WO, type GanttAssignment, type GanttCrew, type
 import { changeKind, CHANGE_META } from "@/lib/schedule-changes";
 import { CONFLICT_TYPE_LABELS, type Conflict } from "@/lib/schedule-conflicts";
 import type { PlanWarning } from "@/lib/planning-engine";
-import { canReportProduction, isEditableSchedule, PROGRESS_ROLES, WORK_ORDER_STATUSES, WORK_ORDER_STATUS_LABELS, POSITION_LABELS, type Position, type Role } from "@/lib/roles-and-statuses";
+import { canReportProduction, isEditableSchedule, PLANNING_HORIZON_DAYS, PROGRESS_ROLES, WORK_ORDER_STATUSES, WORK_ORDER_STATUS_LABELS, POSITION_LABELS, type Position, type Role } from "@/lib/roles-and-statuses";
 import { addDays, dayStart, isWorkday } from "@/lib/shift-calendar";
 import { formatDate } from "@/lib/date-format";
 
@@ -26,7 +26,7 @@ const WARNING_LABEL: Record<string, string> = {
   BREAKDOWN: "Breakdown risk", MAINTENANCE_POSTPONED: "Maintenance postponed", LOW_EFFICIENCY: "Low efficiency", NO_CREW: "No crew", UNPLANNED: "Did not fit", LATE: "Will be late",
 };
 
-export default function ScheduleEditor({ params }: { params: { id: string } }) {
+export default function ScheduleEditor({ params, searchParams }: { params: { id: string }; searchParams?: { day?: string } }) {
   const { data } = useSession();
   const role = data?.user?.role;
   const [s, setS] = useState<Sched | null>(null);
@@ -53,14 +53,19 @@ export default function ScheduleEditor({ params }: { params: { id: string } }) {
     if (mr.ok) setMachines(await mr.json());
     if (kr.ok) { const k = await kr.json(); setCrew(k.crew); setAbsences(k.absences); }
     if (wr.ok) { const w = await wr.json(); if (Array.isArray(w)) setWos(w); }
-    // Varsayılan gün: bu hafta ise bugün, değilse haftanın ilk iş günü
+    // Varsayılan gün: ?day=yyyy-mm-dd verilmişse o gün (ör. uyarıdaki link), bu hafta ise bugün, değilse haftanın ilk iş günü
     setDay((d) => {
       if (d != null) return d;
-      const ws = dayStart(+new Date(sched.weekStart)), today = dayStart(Date.now());
-      const diff = Math.round((today - ws) / 86_400_000);
+      const ws = dayStart(+new Date(sched.weekStart));
+      const wanted = searchParams?.day && /^\d{4}-\d{2}-\d{2}$/.test(searchParams.day) ? dayStart(+new Date(`${searchParams.day}T12:00:00`)) : null;
+      if (wanted != null) {
+        const w = Math.round((wanted - ws) / 86_400_000);
+        if (w >= 0 && w <= PLANNING_HORIZON_DAYS) return w;
+      }
+      const diff = Math.round((dayStart(Date.now()) - ws) / 86_400_000);
       return diff >= 0 && diff < 7 ? diff : 0;
     });
-  }, [params.id]);
+  }, [params.id, searchParams?.day]);
   useEffect(() => { load(); }, [load]);
 
   const editable = !!s && (role === "PLANNER" || role === "ADMIN") && isEditableSchedule(s.status);

@@ -7,7 +7,7 @@ import { audit } from "@/lib/audit";
 export async function GET() {
   const r = await requireUser(); if (r.response) return r.response;
   const where = r.user.role === "WORKER" ? { workerId: r.user.id } : {};
-  return NextResponse.json(await prisma.workOrder.findMany({ where, include: { machine: true, worker: { select: { id: true, name: true } } }, orderBy: { createdAt: "desc" } }));
+  return NextResponse.json(await prisma.workOrder.findMany({ where, include: { machine: true, worker: { select: { id: true, name: true } }, steps: { select: { isDone: true, durationMinutes: true } } }, orderBy: { createdAt: "desc" } }));
 }
 
 /** FR-01: geçerli iş emri "Planlanmadı" (PENDING) olarak kuyruğa girer; eksik/geçersiz alanlar açıklamayla reddedilir. */

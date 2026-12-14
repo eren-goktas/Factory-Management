@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/database";
 import { jsonError, requireUser, zodError } from "@/lib/api-guard";
+import { canUpdateTaskSteps } from "@/lib/roles-and-statuses";
 
 const schema = z.object({ isDone: z.boolean() });
 
@@ -12,7 +13,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (!parsed.success) return zodError(parsed.error);
   const step = await prisma.taskStep.findUnique({ where: { id: params.id }, include: { workOrder: true } });
   if (!step) return jsonError("Step not found", 404);
-  if (user.role === "WORKER" && step.workOrder.workerId !== user.id) return jsonError("This task is not assigned to you", 403);
+  if (!canUpdateTaskSteps(user, step.workOrder.workerId)) return jsonError("Only the assigned technician, a supervisor or a planner can update this task", 403);
 
   const updated = await prisma.taskStep.update({
     where: { id: step.id },

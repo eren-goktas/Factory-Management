@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/database";
 import TaskSteps from "./TaskSteps";
 import PartPhoto from "@/components/PartPhoto";
+import { canUpdateTaskSteps, canViewWorkOrder } from "@/lib/roles-and-statuses";
 
 const fmt = (d: Date | null) => (d ? d.toLocaleString("en-GB", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" }) : "—");
 const APPROVAL_TR: Record<string, string> = { AI_SUGGESTED: "AI Suggestion (awaiting planner)", MANAGER_PENDING: "Awaiting manager approval", ACTIVE: "Active", REJECTED: "Rejected", CREATED: "Created" };
@@ -16,10 +17,16 @@ export default async function WorkOrderDetail({ params }: { params: { id: string
     include: { machine: true, worker: true, steps: { orderBy: { order: "asc" } }, events: { include: { user: true }, orderBy: { createdAt: "asc" } } },
   });
   if (!wo) notFound();
+  const user = session!.user;
+  const onAssignment = user.role === "WORKER"
+    ? !!(await prisma.assignmentOperator.findFirst({ where: { userId: user.id, assignment: { workOrderId: wo.id, isRemoved: false } } }))
+    : false;
+  // A worker who is not on this job gets the same page as for a missing order.
+  if (!canViewWorkOrder(user, wo.workerId, onAssignment)) notFound();
   let equipment: string[] = [];
   try { equipment = JSON.parse(wo.equipment); } catch { /* geçersiz JSON */ }
   const totalMin = wo.steps.reduce((s, x) => s + x.durationMinutes, 0);
-  const canEdit = session!.user.role !== "WORKER" || wo.workerId === session!.user.id;
+  const canEdit = canUpdateTaskSteps(user, wo.workerId);
 
   return (
     <div className="max-w-4xl space-y-6">

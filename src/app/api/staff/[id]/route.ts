@@ -3,6 +3,7 @@ import { prisma } from "@/lib/database";
 import { requireUser, jsonError } from "@/lib/api-guard";
 import { notifyRole } from "@/lib/technician-assignment";
 import { audit } from "@/lib/audit";
+import { STAFF_MANAGER_ROLES } from "@/lib/roles-and-statuses";
 
 type P = { params: { id: string } };
 
@@ -11,7 +12,7 @@ type P = { params: { id: string } };
  * giriş yapamaz, planlanmaz). Onaylı plandaki gelecek atamaları varsa planlamacılara yeniden planlama bildirimi gider.
  */
 export async function DELETE(_: Request, { params }: P) {
-  const r = await requireUser(["PLANNER", "ADMIN"]); if (r.response) return r.response;
+  const r = await requireUser(STAFF_MANAGER_ROLES); if (r.response) return r.response;
   if (params.id === r.user.id) return jsonError("You cannot remove yourself");
   const u = await prisma.user.findUnique({
     where: { id: params.id },
@@ -41,7 +42,7 @@ export async function DELETE(_: Request, { params }: P) {
 
 /** Pasif çalışanı yeniden etkinleştirir. */
 export async function PUT(req: Request, { params }: P) {
-  const r = await requireUser(["PLANNER", "ADMIN"]); if (r.response) return r.response;
+  const r = await requireUser(STAFF_MANAGER_ROLES); if (r.response) return r.response;
   const b = await req.json().catch(() => ({}));
   if (b.isActive !== true) return jsonError("Only reactivation is supported here");
   try {

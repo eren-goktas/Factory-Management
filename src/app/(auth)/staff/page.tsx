@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { ABSENCE_ROLES, POSITION_LABELS, type Position, type Role } from "@/lib/roles-and-statuses";
+import { ABSENCE_ROLES, POSITION_LABELS, STAFF_MANAGER_ROLES, type Position, type Role } from "@/lib/roles-and-statuses";
 import { dateInputToMidnight, formatDate } from "@/lib/date-format";
 import AddStaffForm from "@/components/AddStaffForm";
 
@@ -14,7 +14,7 @@ const MACHINE_SKILLS = ["LATHE", "CNC", "PRESS"];
 export default function StaffPage() {
   const { data } = useSession();
   const canEdit = ABSENCE_ROLES.includes(data?.user?.role as Role);
-  const canManage = data?.user?.role === "PLANNER" || data?.user?.role === "ADMIN";
+  const canManage = STAFF_MANAGER_ROLES.includes(data?.user?.role as Role);
   const [staff, setStaff] = useState<Person[]>([]);
   const [msg, setMsg] = useState("");
   const load = () => fetch("/api/staff").then((r) => r.json()).then((d) => Array.isArray(d) && setStaff(d));

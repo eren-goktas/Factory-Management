@@ -96,5 +96,19 @@ export function canReportProduction(user: { role: string; position?: string | nu
   return user.position === "OPERATOR" && isOwnAssignment;
 }
 
+/** Roles that may add, deactivate and reactivate workshop staff (UC-10). */
+export const STAFF_MANAGER_ROLES: Role[] = ["PLANNER", "MANAGER", "ADMIN"];
+
+/** Who may tick the steps of a maintenance/breakdown task: the assigned worker, or a supervisor, planner or admin. */
+export function canUpdateTaskSteps(user: { id: string; role: string }, assignedWorkerId: string | null) {
+  return (assignedWorkerId !== null && user.id === assignedWorkerId) || PROGRESS_ROLES.includes(user.role as Role);
+}
+
+/** Workers see only work orders given to them (as technician or as operator on a schedule); other roles see all. */
+export function canViewWorkOrder(user: { id: string; role: string }, assignedWorkerId: string | null, isOnAssignment: boolean) {
+  if (user.role !== "WORKER") return true;
+  return (assignedWorkerId !== null && user.id === assignedWorkerId) || isOnAssignment;
+}
+
 /** İzin kaydı girebilen roller. */
 export const ABSENCE_ROLES: Role[] = ["PLANNER", "SUPERVISOR", "ADMIN"];

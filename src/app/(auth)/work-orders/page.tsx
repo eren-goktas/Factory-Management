@@ -5,10 +5,12 @@ import { IMPORT_COLUMNS, type ImportRowError } from "@/lib/work-orders";
 import { formatDate } from "@/lib/date-format";
 import ExportButtons from "@/components/ExportButtons";
 import PartPhoto from "@/components/PartPhoto";
+import TaskProgressBar from "@/components/TaskProgressBar";
 
 type WO = {
   id: string; code: string; description: string; durationHours: number; status: string; priority: string; type: string;
   quantity: number | null; dueDate: string | null; machineCategory: string | null; machine: { name: string } | null;
+  steps?: { isDone: boolean; durationMinutes: number }[];
 };
 type ImportState = { msg: string; errors: ImportRowError[]; warnings: ImportRowError[] };
 const empty = { code: "", description: "", durationHours: "2", quantity: "", dueDate: "", priority: "MEDIUM", machineCategory: "" };
@@ -135,7 +137,10 @@ export default function WorkOrdersPage() {
             <td className="p-2">{formatDate(w.dueDate)}</td>
             <td className="p-2">{PRIORITY_LABELS[w.priority as Priority] ?? w.priority}</td>
             <td className="p-2">{w.machineCategory ?? "—"}</td>
-            <td className="p-2">{WORK_ORDER_STATUS_LABELS[w.status as WorkOrderStatus] ?? w.status}</td>
+            <td className="p-2">
+              {WORK_ORDER_STATUS_LABELS[w.status as WorkOrderStatus] ?? w.status}
+              {w.type !== "PRODUCTION" && w.steps && w.steps.length > 0 && <TaskProgressBar steps={w.steps} className="mt-1" />}
+            </td>
             <td className="p-2">{(() => {
               const fc = forecast[w.id];
               if (!fc?.verdict) return "—";

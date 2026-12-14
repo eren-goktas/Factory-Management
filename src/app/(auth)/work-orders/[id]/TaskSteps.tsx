@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { taskProgress } from "@/lib/task-progress";
 
 interface Step { id: string; order: number; title: string; details: string | null; durationMinutes: number; isDone: boolean }
 
@@ -8,8 +9,7 @@ export default function TaskSteps({ steps: initial, canEdit }: { steps: Step[]; 
   const router = useRouter();
   const [steps, setSteps] = useState(initial);
   const [err, setErr] = useState("");
-  const done = steps.filter((s) => s.isDone).length;
-  const pct = steps.length ? Math.round((done / steps.length) * 100) : 0;
+  const { done, percent: pct } = taskProgress(steps);
 
   async function toggle(s: Step) {
     setErr("");
@@ -25,7 +25,7 @@ export default function TaskSteps({ steps: initial, canEdit }: { steps: Step[]; 
     <section className="rounded-lg border bg-white p-4">
       <div className="mb-2 flex items-center justify-between">
         <h2 className="font-semibold">Task Steps</h2>
-        <span className="text-sm text-slate-600">{done}/{steps.length} completed ({pct}%)</span>
+        <span className="text-sm text-slate-600"><b className="text-base text-slate-900">{pct}%</b> done · {done}/{steps.length} steps</span>
       </div>
       <div className="mb-4 h-2 w-full rounded bg-slate-200"><div className="h-2 rounded bg-green-600 transition-all" style={{ width: `${pct}%` }} /></div>
       {err && <p className="mb-2 text-sm text-red-600">{err}</p>}

@@ -10,6 +10,7 @@
  *  - SEQUENCE: operasyon sırası; sonraki operasyon önceki bitmeden başlayamaz.
  *  - OPERATOR: bir operatör aynı anda iki makinede olamaz. ABSENCE: o gün gelmeyen operatöre iş verilemez.
  *  - STAFF: makinede gereken sayıda operatör olmalıdır.
+ *  - INACTIVE: a deactivated (former) employee must not stay on a job that has not finished yet.
  */
 
 export interface AssignmentLike {
@@ -28,11 +29,16 @@ export interface AssignmentLike {
   predecessorWorkOrderId?: string | null;
   /** Atamadaki operatörler; verilmezse operatör kuralları kontrol edilmez. */
   operatorIds?: string[];
+  /** Setter (usta) who does the setup, if any. */
+  setupById?: string | null;
 }
 
 export interface ConflictExtras {
   absences?: { userId: string; date: Date | string }[];
   people?: { id: string; name: string }[];
+  /** Deactivated employees; their jobs that end after `now` are reported as INACTIVE. */
+  inactiveIds?: string[];
+  now?: Date | string | number;
 }
 
 export interface MaintenanceLike {
@@ -60,7 +66,7 @@ export interface ShiftLike {
   isStaffed?: boolean;
 }
 
-export type ConflictType = "OVERLAP" | "MAINTENANCE" | "SHIFT" | "MACHINE_TYPE" | "SEQUENCE" | "OPERATOR" | "ABSENCE" | "STAFF";
+export type ConflictType = "OVERLAP" | "MAINTENANCE" | "SHIFT" | "MACHINE_TYPE" | "SEQUENCE" | "OPERATOR" | "ABSENCE" | "STAFF" | "INACTIVE";
 
 export const CONFLICT_TYPE_LABELS: Record<ConflictType, string> = {
   OVERLAP: "Machine overlap",
@@ -70,6 +76,7 @@ export const CONFLICT_TYPE_LABELS: Record<ConflictType, string> = {
   SEQUENCE: "Operation sequence",
   OPERATOR: "Operator double-booked",
   ABSENCE: "Operator absent",
+  INACTIVE: "Employee no longer active",
   STAFF: "Missing operator",
 };
 
@@ -263,7 +270,37 @@ export function detectConflicts(
             suggestions: [],
           });
         }
+        // 7b) Deactivated employee still on a job that is not finished
+        if ((extras.inactiveIds ?? []).includes(u) && t(a.endTime) > t(extras.now ?? Date.now())) {
+          conflicts.push({
+            id: `inactive:${a.id}:${u}`,
+            type: "INACTIVE",
+            machineId: a.machineId,
+            assignmentIds: [a.id],
+            startTime: iso(t(a.startTime)),
+            endTime: iso(t(a.endTime)),
+            message: `${person(u)} is no longer employed but is still planned on ${label(a)}. Move the job or give it to someone else.`,
+            suggestions: [],
+          });
+        }
       }
+    }
+  }
+
+  // 7c) Deactivated setter still on a job that is not finished
+  for (const a of active) {
+    const u = a.setupById;
+    if (u && !(a.operatorIds ?? []).includes(u) && (extras.inactiveIds ?? []).includes(u) && t(a.endTime) > t(extras.now ?? Date.now())) {
+      conflicts.push({
+        id: `inactive:${a.id}:${u}`,
+        type: "INACTIVE",
+        machineId: a.machineId,
+        assignmentIds: [a.id],
+        startTime: iso(t(a.startTime)),
+        endTime: iso(t(a.endTime)),
+        message: `${person(u)} is no longer employed but is still planned as setter on ${label(a)}. Move the job or give it to someone else.`,
+        suggestions: [],
+      });
     }
   }
 
