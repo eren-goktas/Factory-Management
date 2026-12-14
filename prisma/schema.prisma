@@ -15,12 +15,23 @@ model User {
   name      String
   email     String   @unique
   password  String
-  role      String   @default("WORKER") // ADMIN | PLANNER | MANAGER | SUPERVISOR | WORKER
+  role      String   @default("WORKER") // ADMIN | PLANNER | MANAGER | SUPERVISOR | MAINTENANCE | WORKER
+  skills    String   @default("") // Virgülle ayrılmış beceriler: MECHANICAL,HYDRAULIC,ELECTRICAL,PLC,CNC,LATHE,PRESS,WELDING,PNEUMATIC,OPERATOR
+  position  String   @default("") // Atölye mevkisi: USTA | OPERATOR | CIRAK; ofis personelinde boş
+  lunchGroup String  @default("A") // Varsayılan yemek grubu: A (12:45–13:45) | B (13:45–14:45)
+  isActive  Boolean  @default(true) // Pasif çalışan giriş yapamaz ve planlanmaz; geçmiş kayıtları korunur
   createdAt DateTime @default(now())
+
+  absences            Absence[]
+  operatedAssignments AssignmentOperator[]
+  setups              Assignment[] @relation("AssignmentSetupBy")
+  crewDays            CrewDay[]
 
   createdSchedules  Schedule[]  @relation("ScheduleCreator")
   approvedSchedules Schedule[]  @relation("ScheduleApprover")
   workOrders        WorkOrder[] @relation("WorkOrderWorker")
+  approvalEvents    ApprovalEvent[]
+  notifications     Notification[]
   auditLogs         AuditLog[]
 }
 
@@ -29,6 +40,15 @@ model Machine {
   name        String  @unique
   description String?
   isActive    Boolean @default(true)
+  category    String  @default("CNC") // CNC | LATHE | PRESS | WELDING | GRINDING
+  operatorsRequired        Int     @default(1) // Makinenin çalışması için gereken operatör sayısı
+  runsUnattended           Boolean @default(false) // Çubuk sürücülü otomatlar molada da çalışır
+  maxBarDiameter           Float? // Torna çubuk kapasitesi (mm); boşsa sınır yok
+  efficiency               Float   @default(0.9) // Gerçekleşen performans oranı (0–1)
+  targetEfficiency         Float   @default(0.85) // Hedef verim; altındaysa iş uzar
+  maintenanceIntervalHours Float   @default(40) // Kaç çalışma saatinde bir bakım gerekir
+  maintenanceMinutes       Int     @default(60) // Periyodik bakım süresi
+  hoursSinceMaintenance    Float   @default(0) // Son bakımdan beri çalışma saati
 
   workOrders  WorkOrder[]
   assignments Assignment[]
@@ -39,23 +59,93 @@ model WorkOrder {
   id            String    @id @default(cuid())
   code          String    @unique
   description   String
-  durationHours Int
+  durationHours Float
+  quantity      Int?
+  dueDate       DateTime?
+  machineCategory String? // Gerekli makine tipi (FR-03); boşsa her makineye atanabilir
   status        String    @default("PENDING") // PENDING | SCHEDULED | IN_PROGRESS | COMPLETED | DELAYED
-  priority      String    @default("MEDIUM") // LOW | MEDIUM | HIGH
+  priority      String    @default("MEDIUM") // LOW | MEDIUM | HIGH | URGENT
+  type          String    @default("PRODUCTION") // PRODUCTION | MAINTENANCE | BREAKDOWN
+  title         String?
+  requiredSkills String   @default("")
+  equipment     String    @default("[]") // JSON dizi
+  plannedStart  DateTime?
+  plannedEnd    DateTime?
+  approvalStatus String   @default("ACTIVE") // AI_SUGGESTED | MANAGER_PENDING | ACTIVE | REJECTED
+  aiSuggestedWorkerId String?
+  aiScore       Float?
+  aiReason      String? // JSON: aday listesi ve gerekçeler
+  completedAt   DateTime?
   machineId     String?
   assignedAt    DateTime?
   workerId      String? // Worker rolündeki kullanıcının kendi işlerini görmesi için
   createdAt     DateTime  @default(now())
 
+  partId        String?
+  operationSeq  Int? // Rota içindeki sıra (10, 20, ...)
+  orderNo       String? // Müşteri siparişi; aynı siparişin operasyonları bunu paylaşır
+  predecessorId String? // Bu iş, önceki operasyon bitmeden başlayamaz
+  setupMinutes  Int? // Usta ayar süresi
+  cycleSeconds  Int? // Parça başı işleme süresi
+  producedQty   Int       @default(0)
+  scrapQty      Int       @default(0)
+
   machine     Machine?     @relation(fields: [machineId], references: [id], onDelete: SetNull)
+  part        Part?        @relation(fields: [partId], references: [id], onDelete: SetNull)
+  predecessor WorkOrder?   @relation("OperationSequence", fields: [predecessorId], references: [id], onDelete: SetNull)
+  successors  WorkOrder[]  @relation("OperationSequence")
   worker      User?        @relation("WorkOrderWorker", fields: [workerId], references: [id], onDelete: SetNull)
   assignments Assignment[]
+  steps       TaskStep[]
+  events      ApprovalEvent[]
+  maintenance MaintenancePeriod?
+}
+
+model TaskStep {
+  id              String    @id @default(cuid())
+  workOrderId     String
+  order           Int
+  title           String
+  details         String?
+  durationMinutes Int
+  isDone          Boolean   @default(false)
+  doneAt          DateTime?
+  doneBy          String?
+
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+
+  @@index([workOrderId])
+}
+
+model ApprovalEvent {
+  id          String   @id @default(cuid())
+  workOrderId String
+  fromStatus  String?
+  toStatus    String
+  userId      String?
+  note        String?
+  createdAt   DateTime @default(now())
+
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String?
+  role      String?
+  title     String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Schedule {
   id         String    @id @default(cuid())
   weekStart  DateTime
-  status     String    @default("DRAFT") // DRAFT | PENDING | APPROVED | REJECTED
+  status     String    @default("DRAFT") // DRAFT | PENDING | APPROVED | REJECTED | SUPERSEDED
   createdBy  String
   approvedBy String?
   approvedAt DateTime?
@@ -66,6 +156,8 @@ model Schedule {
   creator     User         @relation("ScheduleCreator", fields: [createdBy], references: [id])
   approver    User?        @relation("ScheduleApprover", fields: [approvedBy], references: [id])
   assignments Assignment[]
+  maintenance MaintenancePeriod[]
+  crew        CrewDay[]
 }
 
 model Assignment {
@@ -81,10 +173,15 @@ model Assignment {
   lastApprovedStartTime DateTime?
   lastApprovedEndTime   DateTime?
   lastApprovedMachineId String?
+  setupMinutes          Int       @default(0) // Bu parçanın başındaki usta ayarı
+  setupById             String?
+  quantity              Int? // Bu parçada üretilecek adet
 
   schedule  Schedule  @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
   workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
   machine   Machine   @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  setupBy   User?     @relation("AssignmentSetupBy", fields: [setupById], references: [id], onDelete: SetNull)
+  operators AssignmentOperator[]
 
   @@index([scheduleId])
 }
@@ -95,8 +192,24 @@ model MaintenancePeriod {
   startTime   DateTime
   endTime     DateTime
   description String
+  type        String   @default("PLANNED") // PLANNED | BREAKDOWN
+  workOrderId String?  @unique
+  scheduleId  String? // Otomatik planlayıcının o çizelge için koyduğu bakım; boşsa tüm çizelgeler için geçerli
 
-  machine Machine @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  machine   Machine    @relation(fields: [machineId], references: [id], onDelete: Cascade)
+  schedule  Schedule?  @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  workOrder WorkOrder? @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+}
+
+/// Personelli çalışma vardiyası (BR-03, BR-05). Bir atama tek bir personelli vardiyanın içinde kalmalıdır.
+model Shift {
+  id        String   @id @default(cuid())
+  name      String
+  startTime DateTime
+  endTime   DateTime
+  isStaffed Boolean  @default(true)
+
+  @@index([startTime])
 }
 
 model AuditLog {
@@ -109,4 +222,86 @@ model AuditLog {
   createdAt  DateTime @default(now())
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+/// Parça kartı: malzeme, çubuk çapı, zorluk ve operasyon rotası.
+model Part {
+  id          String  @id @default(cuid())
+  code        String  @unique
+  name        String
+  material    String
+  barDiameter Float? // Tornalanan parçalarda gereken çubuk çapı (mm)
+  complexity  String  @default("SIMPLE") // SIMPLE | MEDIUM | COMPLEX
+  materialPerPiece Float @default(0) // Parça başı hammadde tüketimi (stok biriminde: m, kg veya adet sac)
+  stockId     String? // Kullanılan hammadde stoğu
+
+  stock      MaterialStock? @relation(fields: [stockId], references: [id], onDelete: SetNull)
+
+  operations PartOperation[]
+  workOrders WorkOrder[]
+}
+
+/// Rota adımı: hangi makine tipinde, parça başı kaç saniye, usta ayarı kaç dakika.
+model PartOperation {
+  id              String @id @default(cuid())
+  partId          String
+  seq             Int
+  name            String
+  machineCategory String
+  cycleSeconds    Int
+  setupMinutes    Int
+
+  part Part @relation(fields: [partId], references: [id], onDelete: Cascade)
+
+  @@unique([partId, seq])
+}
+
+/// Çalışanın gelmediği gün (izin, rapor). Planlayıcı o günün ekibini buna göre kurar.
+model Absence {
+  id     String   @id @default(cuid())
+  userId String
+  date   DateTime // Günün başlangıcı (yerel saat)
+  reason String   @default("İzin")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}
+
+model AssignmentOperator {
+  assignmentId String
+  userId       String
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([assignmentId, userId])
+}
+
+/// Bir çizelgede, bir gün için çalışanın makinesi ve yemek grubu.
+model CrewDay {
+  id         String   @id @default(cuid())
+  scheduleId String
+  date       DateTime
+  userId     String
+  machineId  String? // Ustalarda boş: tüm makinelere bakar
+  lunchGroup String // A | B
+
+  schedule Schedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([scheduleId, date, userId])
+}
+
+/// Hammadde stoğu: çubuk (m), sac (adet) veya kg. Sipariş kontrolü açık siparişlerin ihtiyacını düşerek yeterliliğe bakar.
+model MaterialStock {
+  id          String @id @default(cuid())
+  code        String @unique
+  material    String
+  barDiameter Float?
+  unit        String @default("m") // m | kg | sheet | pcs
+  quantity    Float  @default(0)
+  minQuantity Float  @default(0) // Bunun altına düşerse uyarı
+
+  parts Part[]
 }

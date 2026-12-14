@@ -1,2 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Keep shell scripts runnable on Mac/Linux and batch files on Windows
+*.sh text eol=lf
+*.bat text eol=crlf

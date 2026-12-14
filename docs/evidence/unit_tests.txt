@@ -1,0 +1,70 @@
+ ✓ tests/scheduling-rules.test.ts > Excel Conflict_Test_Cases > TC-01: WO-1006 M-01'de A-001 ile çakışır → OVERLAP
+ ✓ tests/scheduling-rules.test.ts > Excel Conflict_Test_Cases > TC-02: WO-1008 M-04'te MT-001 bakımı sırasında → MAINTENANCE
+ ✓ tests/scheduling-rules.test.ts > Excel Conflict_Test_Cases > TC-03: WO-1005 M-03'te 15:00–17:30 → S-01 bitişini (16:00) aşar → SHIFT
+ ✓ tests/scheduling-rules.test.ts > Excel Conflict_Test_Cases > geçerli Excel taslağı (A-001, A-002, A-003) çakışmasızdır
+ ✓ tests/scheduling-rules.test.ts > Lab 5 senaryoları > SC-02: vardiya 16:00'da bitiyor, 2 saatlik iş 15:00'te başlıyor → vardiya sınırı uyarısı
+ ✓ tests/scheduling-rules.test.ts > Lab 5 senaryoları > TC-04: WO-03 CNC-01'de 10:00–12:00, 11:00–12:00 bakımı eklenince etkilenir
+ ✓ tests/scheduling-rules.test.ts > Lab 5 senaryoları > personelsiz vardiya kullanılamaz
+ ✓ tests/scheduling-rules.test.ts > Lab 5 senaryoları > vardiya tanımlı değilse vardiya kuralı uygulanmaz (geriye uyumluluk)
+ ✓ tests/scheduling-rules.test.ts > makine tipi uyumu (FR-03) > CNC işi pres makinesine atanırsa MACHINE_TYPE çakışması ve uygun makine önerisi
+ ✓ tests/scheduling-rules.test.ts > makine tipi uyumu (FR-03) > tipsiz iş her makineye atanabilir
+ ✓ tests/scheduling-rules.test.ts > öneriler kurallara uyar > vardiya aşan iş için öneri, işi tek vardiyaya sığdırır
+ ✓ tests/scheduling-rules.test.ts > öneriler kurallara uyar > findNextValidSlot bakım ve dolu aralığı atlayıp vardiyaya sığan ilk zamanı bulur
+ ✓ tests/scheduling-rules.test.ts > öneriler kurallara uyar > kaldırılan atamalar çakışma üretmez
+ ✓ tests/planner.test.ts > çalışma takvimi > molaları atlayarak süre ilerletir
+ ✓ tests/planner.test.ts > çalışma takvimi > öğle yemeğinde tek gruplu ekip durur, iki gruplu ekip çalışır, otomat hiç durmaz
+ ✓ tests/planner.test.ts > çalışma takvimi > yemek gruplarını eşit böler, aynı makinedeki ekibi ayırır
+ ✓ tests/planner.test.ts > otomatik planlayıcı > süre = usta ayarı + adet × çevrim; ayarı usta yapar
+ ✓ tests/planner.test.ts > otomatik planlayıcı > karmaşık parça basit parçadan uzun sürer
+ ✓ tests/planner.test.ts > otomatik planlayıcı > verim hedefin altındaysa iş uzar ve uyarı verilir
+ ✓ tests/planner.test.ts > otomatik planlayıcı > operasyon sırası: ikinci operasyon birincisi bitmeden başlamaz
+ ✓ tests/planner.test.ts > otomatik planlayıcı > bir günde bitmeyen iş ertesi gün aynı makinede devam eder; her parça tek günde kalır
+ ✓ tests/planner.test.ts > otomatik planlayıcı > gelmeyen operatör yerine başkası atanır; kimse yoksa makine o gün çalışmaz
+ ✓ tests/planner.test.ts > otomatik planlayıcı > iki operatör gereken makine tek kişiyle çalışmaz
+ ✓ tests/planner.test.ts > otomatik planlayıcı > bakım zamanı gelince yük düşükse günün son saatinde bakım yapılır
+ ✓ tests/planner.test.ts > otomatik planlayıcı > yoğunlukta bakım ertelenir, sınırdan sonra günün son saatinde yapılır
+ ✓ tests/planner.test.ts > otomatik planlayıcı > bakımı çok geciken makine arıza verir (2 saat duruş)
+ ✓ tests/planner.test.ts > otomatik planlayıcı > çubuk çapı makine kapasitesini aşan iş o makineye verilmez
+ ✓ tests/planner.test.ts > otomatik planlayıcı > ayar süresi ustanın meşgul olduğu saatle çakışmaz
+ ✓ tests/planner.test.ts > bakım/arıza sınırları > ayar ve üretim arıza duruşunun üzerinden geçmez
+ ✓ tests/feasibility.test.ts > BR-09 order feasibility verdict > not feasible when it does not fit or finishes after the due date
+ ✓ tests/feasibility.test.ts > BR-09 order feasibility verdict > exactly on the due date is not late, but has no slack → risky
+ ✓ tests/feasibility.test.ts > BR-09 order feasibility verdict > slack boundary is 24 h: 23 h 59 min risky, 24 h feasible
+ ✓ tests/feasibility.test.ts > BR-09 order feasibility verdict > missing raw material or a ≥95% bottleneck makes an on-time order risky
+ ✓ tests/feasibility.test.ts > BR-09 order feasibility verdict > promise date is the end of the finishing shift (19:00)
+ ✓ tests/feasibility.test.ts > MTBF / MTTR > computes from real breakdowns inside the window
+ ✓ tests/feasibility.test.ts > overtime scenarios in the planner > +2 h per day finishes a long job earlier and reports the finish time
+ ✓ tests/feasibility.test.ts > part and stock validation > requires at least one operation and a positive cycle
+ ✓ tests/feasibility.test.ts > part and stock validation > rejects negative stock quantities
+ ✓ tests/conflicts.test.ts > çakışma > uç uca değmek çakışma değil
+ ✓ tests/conflicts.test.ts > çakışma > aynı makinede örtüşme tespit edilir ve öneri üretilir
+ ✓ tests/conflicts.test.ts > çakışma > bakım örtüşmesi ve kaldırılan atamalar
+ ✓ tests/conflicts.test.ts > çakışma > değişiklik işaretleri
+ ✓ tests/conflicts.test.ts > atölye çakışmaları (operatör, izin, rota sırası, çubuk çapı) > eksik operatör STAFF olarak raporlanır
+ ✓ tests/conflicts.test.ts > atölye çakışmaları (operatör, izin, rota sırası, çubuk çapı) > aynı operatör aynı anda iki makinede olamaz
+ ✓ tests/conflicts.test.ts > atölye çakışmaları (operatör, izin, rota sırası, çubuk çapı) > izinli operatöre iş verilemez
+ ✓ tests/conflicts.test.ts > atölye çakışmaları (operatör, izin, rota sırası, çubuk çapı) > sonraki operasyon öncekinden önce başlayamaz
+ ✓ tests/conflicts.test.ts > atölye çakışmaları (operatör, izin, rota sırası, çubuk çapı) > çubuk çapı makine kapasitesini aşarsa makine tipi çakışması
+ ✓ tests/work-orders.test.ts > iş emri doğrulama (FR-01) > Lab5 TC-01: geçerli iş emri kabul edilir
+ ✓ tests/work-orders.test.ts > iş emri doğrulama (FR-01) > Lab5 TC-02: miktar 0 ve süre −1 reddedilir, her iki alan için hata döner
+ ✓ tests/work-orders.test.ts > iş emri doğrulama (FR-01) > partial güncelleme önceliği varsayılana sıfırlamaz
+ ✓ tests/work-orders.test.ts > iş emri doğrulama (FR-01) > yalnızca tarih verilen teslim tarihi günün sonudur
+ ✓ tests/work-orders.test.ts > CSV içe aktarma (FR-02) > Excel örnek WorkOrders sayfasının 8 satırını okur; tanımsız tip (Packaging) uyarıdır
+ ✓ tests/work-orders.test.ts > CSV içe aktarma (FR-02) > Türkçe Excel'in noktalı virgül ayırıcısını ve tırnaklı alanları destekler
+ ✓ tests/work-orders.test.ts > CSV içe aktarma (FR-02) > hatalı satırlar satır numarasıyla raporlanır, geçerli satırlar ayrı tutulur
+ ✓ tests/work-orders.test.ts > CSV içe aktarma (FR-02) > eksik sütun veya boş dosya reddedilir
+ ✓ tests/reports-and-access.test.ts > makine kullanımı (FR-09) > planlı saat / (personelli vardiya − bakım)
+ ✓ tests/reports-and-access.test.ts > makine kullanımı (FR-09) > pencere dışındaki kısım sayılmaz
+ ✓ tests/reports-and-access.test.ts > geciken işler (FR-09) > nedenleriyle listelenir
+ ✓ tests/reports-and-access.test.ts > rol erişimi (FR-10, NFR-04) > yetkisiz sayfalar reddedilir
+ ✓ tests/reports-and-access.test.ts > rol erişimi (FR-10, NFR-04) > FR-05/FR-08/FR-09: ilgili roller kendi sayfalarına erişir
+ ✓ tests/reports-and-access.test.ts > rol erişimi (FR-10, NFR-04) > taslak görünürlüğü ve düzenlenebilirlik
+ ✓ tests/images.test.ts > parça ve makine fotoğrafları > gaz bağlantı parçalarını doğru fotoğrafa eşler
+ ✓ tests/images.test.ts > parça ve makine fotoğrafları > makine modeline göre fotoğraf seçer; bulunamayan modeller temsili işaretlenir
+ ✓ tests/images.test.ts > parça ve makine fotoğrafları > her fotoğrafın dosyası ve kaynak bilgisi var
+ ✓ tests/production.test.ts > üretim girişi yetkisi (mevkiye göre) > usta her işe, operatör yalnızca kendi makinesindeki işe, çırak hiçbirine giremez
+ ✓ tests/production.test.ts > kullanıcı mevki alanları > kısmi güncelleme mevkiyi varsayılanla ezmez
+ ✓ tests/production.test.ts > kullanıcı mevki alanları > beceriler büyük harfe çevrilir, geçersiz mevki reddedilir
+ ✓ tests/production.test.ts > sipariş süresi tahmini > karmaşık parça basit parçadan uzun sürer
+ Test Files  8 passed (8)
+      Tests  68 passed (68)
