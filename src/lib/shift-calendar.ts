@@ -136,3 +136,23 @@ export function assignLunchGroups(people: { id: string; preferred: LunchGroup; m
   }
   return result;
 }
+
+/** Does [start, end) lie inside one working day's shift (08:00–19:00)? Work and maintenance end by 19:00. */
+export function withinShift(start: number, end: number): boolean {
+  const [s, e] = workdayBounds(dayStart(start));
+  return end > start && start >= s && end <= e;
+}
+
+/**
+ * Places `minutes` of work starting at `from`, inside the shift: before 08:00 it starts at 08:00, after 19:00
+ * or on a weekend it moves to the next working day at 08:00. The end is cut at 19:00 of that day.
+ */
+export function fitInShift(from: number, minutes: number): Interval {
+  let day0 = dayStart(from);
+  let start = Math.max(from, atMinute(day0, WORKDAY_START_MIN));
+  while (!isWorkday(day0) || start >= atMinute(day0, WORKDAY_END_MIN)) {
+    day0 = addDays(day0, 1);
+    start = atMinute(day0, WORKDAY_START_MIN);
+  }
+  return [start, Math.min(start + minutes * MINUTE_MS, atMinute(day0, WORKDAY_END_MIN))];
+}

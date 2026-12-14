@@ -270,7 +270,7 @@ async function main() {
     }
   }
 
-  // 2) Bakım ekibinin büyük bakımları: vardiya sonrası (19:00'dan itibaren), üretimi durdurmaz
+  // 2) Bakım ekibinin büyük bakımları: vardiyanın son saatlerinde, 19:00'da biter (19:00'dan sonra çalışma yok)
   let bm = 0;
   for (const m of machines) {
     const pool = MAINT_BY_CAT[m.category];
@@ -278,9 +278,9 @@ async function main() {
       for (let k = 0; k < 2; k++) {
         const tpl = MAINTENANCE[pool[(week * 2 + k + bm) % pool.length]];
         const day = week * 7 + (k === 0 ? 2 : 4); // Çarşamba ve Cuma
-        const start = at(day, 19), end = new Date(start.getTime() + tpl.hours * HOUR);
+        const end = at(day, 19), start = new Date(end.getTime() - tpl.hours * HOUR);
         const wo = await createWO({
-          code: `BKM-${String(++bm).padStart(3, "0")}`, title: tpl.title, description: `${m.name} — ${tpl.title} (periodic maintenance after shift)`,
+          code: `BKM-${String(++bm).padStart(3, "0")}`, title: tpl.title, description: `${m.name} — ${tpl.title} (periodic maintenance, ends at 19:00)`,
           type: "MAINTENANCE", priority: "HIGH", skills: tpl.skills, equipment: tpl.equipment, steps: tpl.steps,
           machineId: m.id, start, end, flow: flowFor(bm + 1),
         });

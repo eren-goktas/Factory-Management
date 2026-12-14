@@ -4,6 +4,7 @@ import { prisma } from "@/lib/database";
 import { jsonError, requireUser, zodError } from "@/lib/api-guard";
 import { notifyRole, runAiAssign } from "@/lib/technician-assignment";
 import { notifyAffectedPlanners } from "@/lib/schedule-service";
+import { fitInShift } from "@/lib/shift-calendar";
 
 const schema = z.object({ machineId: z.string().min(1), description: z.string().trim().min(3, "Description must be at least 3 characters").max(500) });
 
@@ -29,6 +30,8 @@ export async function POST(req: Request) {
   if (!machine) return jsonError("Machine not found", 404);
 
   const now = new Date();
+  // Repair window inside the shift: up to 4 h, never past 19:00 (after hours it moves to the next working day)
+  const [repairStart, repairEnd] = fitInShift(+now, 4 * 60);
   const count = await prisma.workOrder.count({ where: { type: "BREAKDOWN" } });
   const wo = await prisma.workOrder.create({
     data: {
@@ -40,8 +43,8 @@ export async function POST(req: Request) {
       type: "BREAKDOWN",
       requiredSkills: SKILLS_BY_CATEGORY[machine.category] ?? "MECHANICAL",
       equipment: JSON.stringify(["Lockout-tagout kit", "Multimeter", "Tool bag", "Spare parts kit"]),
-      plannedStart: now,
-      plannedEnd: new Date(now.getTime() + 4 * 3600_000),
+      plannedStart: new Date(repairStart),
+      plannedEnd: new Date(repairEnd),
       machineId: machine.id,
       approvalStatus: "AI_SUGGESTED",
       steps: { create: STEPS.map(([title, durationMinutes], i) => ({ order: i + 1, title, durationMinutes })) },

@@ -91,7 +91,7 @@ npm run db:restore -- <file>    # restore a chosen backup
 ## Tests
 
 ```bash
-npm test                        # 88 unit tests (also run by GitHub Actions CI on every push)
+npm test                        # 101 unit tests (also run by GitHub Actions CI on every push)
 npm run lint
 node scripts/acceptance.mjs     # 74 end-to-end checks; needs `npm run dev`; changes data
 npm run db:reset                # restore demo data afterwards
