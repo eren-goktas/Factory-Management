@@ -21,9 +21,8 @@ export const RISK_LOAD = 0.95;
 const HOUR_MS = 60 * MINUTE_MS;
 
 export const OVERTIME_SCENARIOS = [
-  { label: "Overtime 19:00–21:00 on weekdays", extraMinutes: 120, saturday: false },
+  // Work ends at 19:00 every day, so the only extra capacity offered is a Saturday shift
   { label: "Saturday shift 08:00–19:00", extraMinutes: 0, saturday: true },
-  { label: "Weekday overtime + Saturday shift", extraMinutes: 120, saturday: true },
 ] as const;
 
 /**

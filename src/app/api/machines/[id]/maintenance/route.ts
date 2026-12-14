@@ -4,6 +4,7 @@ import { requireUser, jsonError } from "@/lib/api-guard";
 import { MAINTENANCE_ROLES } from "@/lib/roles-and-statuses";
 import { notifyAffectedPlanners } from "@/lib/schedule-service";
 import { audit } from "@/lib/audit";
+import { withinShift } from "@/lib/shift-calendar";
 
 type P = { params: { id: string } };
 
@@ -20,6 +21,7 @@ export async function POST(req: Request, { params }: P) {
   const b = await req.json().catch(() => ({}));
   const s = new Date(b.startTime), e = new Date(b.endTime);
   if (isNaN(+s) || isNaN(+e) || e <= s) return jsonError("Enter a valid start/end time");
+  if (!withinShift(+s, +e)) return jsonError("Maintenance must be within one working day, between 08:00 and 19:00");
   const type = b.type === "BREAKDOWN" ? "BREAKDOWN" : "PLANNED";
   const description = typeof b.description === "string" && b.description.trim() ? b.description.trim() : type === "BREAKDOWN" ? "Breakdown" : "Maintenance";
 

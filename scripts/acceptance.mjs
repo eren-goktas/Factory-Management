@@ -171,7 +171,7 @@ const small = await planner("/api/feasibility", "POST", { partId: P("P-401").id,
 check("UC-09: small order with a far due date is feasible", small.status === 200 && small.json.verdict === "FEASIBLE", small.json?.verdict ?? small.json?.error);
 const huge = await planner("/api/feasibility", "POST", { partId: P("P-302").id, quantity: 20000, dueDate: day(3) });
 check("UC-09: huge order with a near due date is not feasible", huge.json?.verdict === "NOT_FEASIBLE", huge.json?.verdict);
-check("UC-09: not-feasible result offers overtime scenarios", Array.isArray(huge.json?.overtime) && huge.json.overtime.length === 3);
+check("UC-09: not-feasible result offers overtime scenarios", Array.isArray(huge.json?.overtime) && huge.json.overtime.length === 1);
 const short = await planner("/api/feasibility", "POST", { partId: P("P-301").id, quantity: 300, dueDate: day(28) });
 check("UC-09/D: short raw material is reported", short.json?.material?.enough === false && short.json.verdict !== "FEASIBLE", short.json?.verdict);
 check("UC-09: past due date is rejected", (await planner("/api/feasibility", "POST", { partId: P("P-101").id, quantity: 5, dueDate: day(-1) })).status === 400);

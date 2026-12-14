@@ -11,6 +11,8 @@ import type { PlanWarning } from "@/lib/planning-engine";
 import { canReportProduction, isEditableSchedule, PLANNING_HORIZON_DAYS, PROGRESS_ROLES, WORK_ORDER_STATUSES, WORK_ORDER_STATUS_LABELS, POSITION_LABELS, type Position, type Role } from "@/lib/roles-and-statuses";
 import { addDays, dayStart, isWorkday } from "@/lib/shift-calendar";
 import { formatDate } from "@/lib/date-format";
+import { hoursLeft, neededHours } from "@/lib/job-split";
+import PlaceJobDialog, { type PlaceRequest, type StaffOption } from "@/components/PlaceJobDialog";
 
 type WO = { id: string; code: string; title: string | null; description: string; durationHours: number; status: string; type: string; machineCategory: string | null; dueDate: string | null; quantity: number | null; producedQty: number; scrapQty: number; priority: string };
 type A = GanttAssignment & { workOrderId: string; isNew: boolean; isModified: boolean; lastApprovedStartTime: string | null; lastApprovedEndTime: string | null; lastApprovedMachineId: string | null; workOrder: GanttAssignment["workOrder"] & WO };
@@ -40,6 +42,8 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
   const [selA, setSelA] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [placing, setPlacing] = useState<PlaceRequest | null>(null);
+  const [staff, setStaff] = useState<StaffOption[]>([]);
 
   const load = useCallback(async () => {
     const [sr, cr, mr, kr, wr] = await Promise.all([
@@ -53,6 +57,11 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
     if (mr.ok) setMachines(await mr.json());
     if (kr.ok) { const k = await kr.json(); setCrew(k.crew); setAbsences(k.absences); }
     if (wr.ok) { const w = await wr.json(); if (Array.isArray(w)) setWos(w); }
+    const pr = await fetch("/api/staff");
+    if (pr.ok) {
+      const list: (StaffOption & { isActive: boolean })[] = await pr.json();
+      if (Array.isArray(list)) setStaff(list.filter((p) => p.isActive && p.position !== "USTA").map(({ id, name, position }) => ({ id, name, position })));
+    }
     // Varsayılan gün: ?day=yyyy-mm-dd verilmişse o gün (ör. uyarıdaki link), bu hafta ise bugün, değilse haftanın ilk iş günü
     setDay((d) => {
       if (d != null) return d;
@@ -74,7 +83,9 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
   const me = data?.user;
   const conflictIds = useMemo(() => new Set(conflicts.flatMap((c) => c.assignmentIds)), [conflicts]);
   const active = s?.assignments.filter((a) => !a.isRemoved) ?? [];
-  const unplanned = wos.filter((w) => w.type === "PRODUCTION" && w.status !== "COMPLETED" && !active.some((a) => a.workOrderId === w.id));
+  // A job stays here until all its hours are placed: long jobs can be split over machines, people and days
+  const leftOf = (w: WO) => hoursLeft(neededHours(w), active.filter((a) => a.workOrderId === w.id));
+  const unplanned = wos.filter((w) => w.type === "PRODUCTION" && w.status !== "COMPLETED" && leftOf(w) > 0);
   const weekStart = s ? dayStart(+new Date(s.weekStart)) : 0;
   const day0 = addDays(weekStart, day ?? 0);
   const dayAs = (s?.assignments ?? []).filter((a) => dayStart(+new Date(a.startTime)) === day0);
@@ -146,12 +157,12 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
       <div className="flex gap-4">
         <aside className="w-60 shrink-0 space-y-2">
           <h2 className="font-semibold">Unscheduled Work Orders ({unplanned.length})</h2>
-          {editable && <p className="text-xs text-slate-500">Drag a card onto a machine row in the Gantt. Drag blocks to move them.</p>}
+          {editable && <p className="text-xs text-slate-500">Drag a card onto a machine row in the Gantt, then choose how many hours to place. The rest stays here. Drag blocks to move them.</p>}
           <div className="max-h-[70vh] space-y-2 overflow-y-auto pr-1">
             {unplanned.map((w) => (
               <div key={w.id} draggable={editable} onDragStart={(e) => { e.dataTransfer.setData(DRAG_WO, w.id); e.dataTransfer.effectAllowed = "copy"; }}
                 className={`rounded border bg-white p-2 text-sm ${editable ? "cursor-grab hover:border-blue-400" : ""}`}>
-                <b>{w.code}</b> · {w.durationHours} h{w.machineCategory && <> · <span className="rounded bg-slate-100 px-1">{w.machineCategory}</span></>}
+                <b>{w.code}</b> · {leftOf(w) < w.durationHours ? <span className="text-amber-700">{leftOf(w)} h left of {w.durationHours} h</span> : <>{w.durationHours} h</>}{w.machineCategory && <> · <span className="rounded bg-slate-100 px-1">{w.machineCategory}</span></>}
                 <br /><span className="text-slate-500">{w.title ?? w.description}</span>
                 {w.quantity != null && w.producedQty > 0 && <><br /><span className="text-xs text-slate-500">Produced {w.producedQty - w.scrapQty}/{w.quantity}</span></>}
                 {w.dueDate && <><br /><span className="text-xs text-slate-500">Due: {formatDate(w.dueDate)}</span></>}
@@ -176,8 +187,20 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
 
           <ScheduleGanttBoard day0={day0} machines={machines} assignments={dayAs} crew={crew} conflictIds={conflictIds} editable={editable && !busy}
             selected={selA} onSelect={setSelA}
-            onCreate={(workOrderId, machineId, start) => call(`/api/schedules/${s.id}/assignments`, "POST", { workOrderId, machineId, startTime: new Date(start).toISOString() })}
+            onCreate={(workOrderId, machineId, start) => {
+              const w = wos.find((x) => x.id === workOrderId);
+              if (!w) return;
+              setPlacing({ workOrderId, code: w.code, machineName: machines.find((m) => m.id === machineId)?.name ?? "", start, hoursLeft: leftOf(w), totalHours: w.durationHours, machineId });
+            }}
             onMove={(id, machineId, start) => call(`/api/schedules/${s.id}/assignments/${id}`, "PUT", { machineId, startTime: new Date(start).toISOString() })} />
+
+          {placing && (
+            <PlaceJobDialog key={`${placing.workOrderId}-${placing.start}`} req={placing} staff={staff} busy={busy} onCancel={() => setPlacing(null)}
+              onPlace={async (hours, operatorIds) => {
+                const p = placing;
+                if (await call(`/api/schedules/${s.id}/assignments`, "POST", { workOrderId: p.workOrderId, machineId: p.machineId, startTime: new Date(p.start).toISOString(), hours, operatorIds })) setPlacing(null);
+              }} />
+          )}
 
           {sel && (
             <div className="rounded border border-blue-300 bg-blue-50 p-3 text-sm">
