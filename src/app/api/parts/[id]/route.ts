@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError, zodError } from "@/lib/api";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError, zodError } from "@/lib/api-guard";
 import { partInput, partOperationsData } from "@/lib/parts";
 import { audit } from "@/lib/audit";
 

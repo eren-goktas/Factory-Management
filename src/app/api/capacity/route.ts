@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/api";
+import { requireUser } from "@/lib/api-guard";
 import { capacityHeatmap } from "@/lib/feasibility";
 
 /** Önümüzdeki 4 haftanın makine tipi başına kapasite / talep ısı haritası. */

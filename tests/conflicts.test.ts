@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { detectConflicts, overlaps } from "@/lib/conflicts";
-import { changeKind } from "@/lib/changes";
+import { detectConflicts, overlaps } from "@/lib/schedule-conflicts";
+import { changeKind } from "@/lib/schedule-changes";
 
 const H = 3600_000, b = Date.UTC(2026, 0, 5, 5);
 const d = (h: number) => new Date(b + h * H);

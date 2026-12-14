@@ -1,7 +1,7 @@
 /** FR-09 rapor hesapları ve NFR-04 sayfa erişim kuralları. */
 import { describe, it, expect } from "vitest";
 import { delayedWorkOrders, machineUtilization } from "@/lib/reports";
-import { canAccessPath, isEditableSchedule, seesApprovedOnly } from "@/lib/constants";
+import { canAccessPath, isEditableSchedule, seesApprovedOnly } from "@/lib/roles-and-statuses";
 
 const at = (h: number) => new Date(Date.UTC(2026, 10, 3) + h * 3600_000);
 

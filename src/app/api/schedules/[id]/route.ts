@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError } from "@/lib/api";
-import { isEditableSchedule, seesApprovedOnly } from "@/lib/constants";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError } from "@/lib/api-guard";
+import { isEditableSchedule, seesApprovedOnly } from "@/lib/roles-and-statuses";
 
 type P = { params: { id: string } };
 

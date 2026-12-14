@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError } from "@/lib/api";
-import { getScheduleConflicts } from "@/lib/schedule";
-import { isEditableSchedule } from "@/lib/constants";
-import { notifyRole } from "@/lib/ai-assign";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError } from "@/lib/api-guard";
+import { getScheduleConflicts } from "@/lib/schedule-service";
+import { isEditableSchedule } from "@/lib/roles-and-statuses";
+import { notifyRole } from "@/lib/technician-assignment";
 import { audit } from "@/lib/audit";
 
 export async function POST(_: Request, { params }: { params: { id: string } }) {

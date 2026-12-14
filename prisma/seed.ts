@@ -1,6 +1,6 @@
 import { PrismaClient, type User, type Machine, type WorkOrder } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { runAutoPlan } from "../src/lib/auto-plan";
+import { runAutoPlan } from "../src/lib/auto-plan-service";
 
 const prisma = new PrismaClient();
 const HOUR = 3600_000;

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError } from "@/lib/api";
-import { notifyRole } from "@/lib/ai-assign";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError } from "@/lib/api-guard";
+import { notifyRole } from "@/lib/technician-assignment";
 import { audit } from "@/lib/audit";
 
 type P = { params: { id: string } };

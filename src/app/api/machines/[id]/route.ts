@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError } from "@/lib/api";
-import { MACHINE_CATEGORIES, type MachineCategory } from "@/lib/constants";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError } from "@/lib/api-guard";
+import { MACHINE_CATEGORIES, type MachineCategory } from "@/lib/roles-and-statuses";
 import { audit } from "@/lib/audit";
-import { notifyAffectedPlanners } from "@/lib/schedule";
+import { notifyAffectedPlanners } from "@/lib/schedule-service";
 
 type P = { params: { id: string } };
 

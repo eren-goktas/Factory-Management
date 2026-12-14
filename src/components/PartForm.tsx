@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { COMPLEXITIES, COMPLEXITY_LABELS, MACHINE_CATEGORIES } from "@/lib/constants";
+import { COMPLEXITIES, COMPLEXITY_LABELS, MACHINE_CATEGORIES } from "@/lib/roles-and-statuses";
 import { COMPLEXITY_DEFAULTS } from "@/lib/parts";
 
 export type PartFormValue = {

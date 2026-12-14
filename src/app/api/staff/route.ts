@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError, zodError } from "@/lib/api";
-import { addDays, dayStart } from "@/lib/calendar";
-import { POSITION_RANK } from "@/lib/constants";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError, zodError } from "@/lib/api-guard";
+import { addDays, dayStart } from "@/lib/shift-calendar";
+import { POSITION_RANK } from "@/lib/roles-and-statuses";
 import { staffInput } from "@/lib/users";
 import { audit } from "@/lib/audit";
 

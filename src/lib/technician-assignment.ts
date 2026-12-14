@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/database";
 
 const splitSkills = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 

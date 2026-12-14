@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError, zodError } from "@/lib/api";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError, zodError } from "@/lib/api-guard";
 import { audit } from "@/lib/audit";
 
 const update = z.object({ quantity: z.coerce.number().min(0, "Quantity cannot be negative"), minQuantity: z.coerce.number().min(0).optional() });

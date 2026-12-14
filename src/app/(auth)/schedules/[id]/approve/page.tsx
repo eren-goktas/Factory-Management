@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import StatusBadge from "@/components/StatusBadge";
-import { changeKind, CHANGE_META } from "@/lib/changes";
-import { CONFLICT_TYPE_LABELS, type Conflict } from "@/lib/conflicts";
+import { changeKind, CHANGE_META } from "@/lib/schedule-changes";
+import { CONFLICT_TYPE_LABELS, type Conflict } from "@/lib/schedule-conflicts";
 
 type A = { id: string; machineId: string; startTime: string; endTime: string; isRemoved: boolean; lastApprovedStartTime: string | null; lastApprovedEndTime: string | null; lastApprovedMachineId: string | null; workOrder: { code: string; description: string }; machine: { name: string } };
 type S = { id: string; weekStart: string; status: string; notes: string | null; creator: { name: string }; assignments: A[] };

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { requireUser, jsonError } from "@/lib/api";
-import { approveSchedule, ApprovalError } from "@/lib/schedule";
-import { notifyRole } from "@/lib/ai-assign";
+import { requireUser, jsonError } from "@/lib/api-guard";
+import { approveSchedule, ApprovalError } from "@/lib/schedule-service";
+import { notifyRole } from "@/lib/technician-assignment";
 import { audit } from "@/lib/audit";
 
 export async function POST(_: Request, { params }: { params: { id: string } }) {

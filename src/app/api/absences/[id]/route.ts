@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError } from "@/lib/api";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError } from "@/lib/api-guard";
 import { audit } from "@/lib/audit";
-import { ABSENCE_ROLES } from "@/lib/constants";
+import { ABSENCE_ROLES } from "@/lib/roles-and-statuses";
 
 export async function DELETE(_: Request, { params }: { params: { id: string } }) {
   const r = await requireUser(ABSENCE_ROLES); if (r.response) return r.response;

@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/database";
 import Sidebar from "@/components/Sidebar";
-import type { Role } from "@/lib/constants";
+import type { Role } from "@/lib/roles-and-statuses";
 
 export const dynamic = "force-dynamic";
 

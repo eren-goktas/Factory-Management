@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/database";
 import StatusBadge from "@/components/StatusBadge";
 import EmergencyButton from "@/components/EmergencyButton";
 

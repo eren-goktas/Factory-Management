@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError } from "@/lib/api";
-import { seesApprovedOnly } from "@/lib/constants";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError } from "@/lib/api-guard";
+import { seesApprovedOnly } from "@/lib/roles-and-statuses";
 import { audit } from "@/lib/audit";
-import { getActiveSchedule } from "@/lib/schedule";
+import { getActiveSchedule } from "@/lib/schedule-service";
 
 export async function GET() {
   const r = await requireUser(); if (r.response) return r.response;

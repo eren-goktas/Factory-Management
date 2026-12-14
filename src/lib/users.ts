@@ -1,6 +1,6 @@
 /** FR-10: kullanıcı girdisi doğrulaması. POST tam şemayı, PUT `.partial()` sürümünü kullanır. */
 import { z } from "zod";
-import { MACHINE_CATEGORIES, POSITIONS, ROLES } from "@/lib/constants";
+import { MACHINE_CATEGORIES, POSITIONS, ROLES } from "@/lib/roles-and-statuses";
 
 export const userInput = z.object({
   name: z.string().trim().min(1, "Name is required").max(100),

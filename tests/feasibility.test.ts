@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { judge, promiseDate, RISK_LOAD, RISK_SLACK_HOURS } from "@/lib/feasibility";
 import { machineReliability } from "@/lib/reports";
-import { autoPlan, type PlanJob, type PlanMachine, type PlanWorker } from "@/lib/planner";
+import { autoPlan, type PlanJob, type PlanMachine, type PlanWorker } from "@/lib/planning-engine";
 import { partInput, stockInput } from "@/lib/parts";
 
 const H = 3600_000;

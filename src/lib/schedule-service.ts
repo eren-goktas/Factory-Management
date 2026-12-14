@@ -1,10 +1,10 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { prisma } from "@/lib/prisma";
-import { detectConflicts } from "@/lib/conflicts";
-import { PLANNING_HORIZON_DAYS, seesApprovedOnly } from "@/lib/constants";
-import { notifyRole } from "@/lib/ai-assign";
-import { jsonError, type SessionUser } from "@/lib/api";
-import { HOUR_MS } from "@/lib/utils";
+import { prisma } from "@/lib/database";
+import { detectConflicts } from "@/lib/schedule-conflicts";
+import { PLANNING_HORIZON_DAYS, seesApprovedOnly } from "@/lib/roles-and-statuses";
+import { notifyRole } from "@/lib/technician-assignment";
+import { jsonError, type SessionUser } from "@/lib/api-guard";
+import { HOUR_MS } from "@/lib/date-format";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 const DAY = 24 * HOUR_MS;

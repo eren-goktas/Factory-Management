@@ -5,7 +5,7 @@
  *  - BR-01, BR-02, BR-03, FR-03 makine tipi
  */
 import { describe, it, expect } from "vitest";
-import { detectConflicts, findNextValidSlot, fitsShift, type ShiftLike } from "@/lib/conflicts";
+import { detectConflicts, findNextValidSlot, fitsShift, type ShiftLike } from "@/lib/schedule-conflicts";
 
 // Excel tarihleri: 2026-11-03 (Salı). Yerel saat (Europe/Istanbul, UTC+3) yerine UTC kullanılır; kurallar saat diliminden bağımsızdır.
 const at = (day: 3 | 4 | 5, h: number) => new Date(Date.UTC(2026, 10, day, 0) + h * 3600_000);

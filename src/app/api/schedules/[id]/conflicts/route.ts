@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/api";
-import { getScheduleConflicts, loadVisibleSchedule } from "@/lib/schedule";
+import { requireUser } from "@/lib/api-guard";
+import { getScheduleConflicts, loadVisibleSchedule } from "@/lib/schedule-service";
 
 export async function GET(_: Request, { params }: { params: { id: string } }) {
   const r = await requireUser(); if (r.response) return r.response;

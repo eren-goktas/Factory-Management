@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError } from "@/lib/api";
-import { MAINTENANCE_ROLES } from "@/lib/constants";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError } from "@/lib/api-guard";
+import { MAINTENANCE_ROLES } from "@/lib/roles-and-statuses";
 import { audit } from "@/lib/audit";
 
 export async function DELETE(_: Request, { params }: { params: { id: string } }) {

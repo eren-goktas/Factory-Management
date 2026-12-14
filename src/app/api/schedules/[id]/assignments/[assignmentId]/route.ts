@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError } from "@/lib/api";
-import { computeFlags } from "@/lib/changes";
-import { isEditableSchedule } from "@/lib/constants";
-import { pickOperators, validateAssignmentInput } from "@/lib/schedule";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError } from "@/lib/api-guard";
+import { computeFlags } from "@/lib/schedule-changes";
+import { isEditableSchedule } from "@/lib/roles-and-statuses";
+import { pickOperators, validateAssignmentInput } from "@/lib/schedule-service";
 
 type P = { params: { id: string; assignmentId: string } };
 

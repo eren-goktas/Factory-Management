@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import type { ZodError } from "zod";
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
-import type { Role } from "@/lib/constants";
+import { prisma } from "@/lib/database";
+import type { Role } from "@/lib/roles-and-statuses";
 
 export interface SessionUser {
   id: string;

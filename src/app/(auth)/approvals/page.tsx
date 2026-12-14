@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/database";
 import ApprovalCard from "./ApprovalCard";
 
 export default async function ApprovalsPage() {

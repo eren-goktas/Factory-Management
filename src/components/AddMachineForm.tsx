@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { MACHINE_CATEGORIES } from "@/lib/constants";
+import { MACHINE_CATEGORIES } from "@/lib/roles-and-statuses";
 
 const empty = {
   name: "", description: "", category: "CNC", operatorsRequired: "1", runsUnattended: false, maxBarDiameter: "",

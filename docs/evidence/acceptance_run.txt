@@ -31,7 +31,7 @@ PASS  Order opens sequenced work orders per routing (op10 → op20)
 PASS  Apprentice/operator cannot open orders
 PASS  Staff are listed with positions (setter, operator, apprentice)
 PASS  Leave is saved; same day cannot be saved twice
-PASS  Auto-planning fills the draft  — 35 assignments, 24 warnings
+PASS  Auto-planning fills the draft  — 36 assignments, 24 warnings
 PASS  Every auto-planned chunk is within 08:00–19:00 and staffed
 PASS  No work is given to an absent employee that day
 PASS  Auto-plan has no conflicts

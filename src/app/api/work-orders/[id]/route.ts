@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError, zodError } from "@/lib/api";
-import { PROGRESS_ROLES, WORK_ORDER_STATUSES, type WorkOrderStatus } from "@/lib/constants";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError, zodError } from "@/lib/api-guard";
+import { PROGRESS_ROLES, WORK_ORDER_STATUSES, type WorkOrderStatus } from "@/lib/roles-and-statuses";
 import { emptyToUndefined, workOrderInput } from "@/lib/work-orders";
 import { audit } from "@/lib/audit";
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireUser } from "@/lib/api";
-import { loadVisibleSchedule } from "@/lib/schedule";
+import { prisma } from "@/lib/database";
+import { requireUser } from "@/lib/api-guard";
+import { loadVisibleSchedule } from "@/lib/schedule-service";
 
 /** Çizelgenin günlük ekip dağılımı, yemek grupları ve izinliler. */
 export async function GET(_: Request, { params }: { params: { id: string } }) {

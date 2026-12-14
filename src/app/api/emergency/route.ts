@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { jsonError, requireUser, zodError } from "@/lib/api";
-import { notifyRole, runAiAssign } from "@/lib/ai-assign";
-import { notifyAffectedPlanners } from "@/lib/schedule";
+import { prisma } from "@/lib/database";
+import { jsonError, requireUser, zodError } from "@/lib/api-guard";
+import { notifyRole, runAiAssign } from "@/lib/technician-assignment";
+import { notifyAffectedPlanners } from "@/lib/schedule-service";
 
 const schema = z.object({ machineId: z.string().min(1), description: z.string().trim().min(3, "Description must be at least 3 characters").max(500) });
 

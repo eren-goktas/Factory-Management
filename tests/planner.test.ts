@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { assignLunchGroups, consume, machinePauses, MINUTE_MS } from "@/lib/calendar";
-import { autoPlan, type PlanJob, type PlanMachine, type PlanWorker } from "@/lib/planner";
+import { assignLunchGroups, consume, machinePauses, MINUTE_MS } from "@/lib/shift-calendar";
+import { autoPlan, type PlanJob, type PlanMachine, type PlanWorker } from "@/lib/planning-engine";
 
 // 2026-12-14 Pazartesi (yerel saat)
 const MON = new Date(2026, 11, 14).getTime();

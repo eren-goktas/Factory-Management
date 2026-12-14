@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { jsonError, requireUser, zodError } from "@/lib/api";
+import { prisma } from "@/lib/database";
+import { jsonError, requireUser, zodError } from "@/lib/api-guard";
 
 const schema = z.object({ isDone: z.boolean() });
 

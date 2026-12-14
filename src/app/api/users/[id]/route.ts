@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError, zodError } from "@/lib/api";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError, zodError } from "@/lib/api-guard";
 import { userInput } from "@/lib/users";
 import { audit } from "@/lib/audit";
 

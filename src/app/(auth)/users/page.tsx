@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { POSITIONS, POSITION_LABELS, ROLES, ROLE_LABELS, type Role } from "@/lib/constants";
+import { POSITIONS, POSITION_LABELS, ROLES, ROLE_LABELS, type Role } from "@/lib/roles-and-statuses";
 
 type U = { id: string; name: string; email: string; role: Role; position: string; lunchGroup: string; skills: string; createdAt: string };
 const empty = { name: "", email: "", password: "", role: "WORKER", position: "" };

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError, zodError } from "@/lib/api";
-import { canReportProduction } from "@/lib/constants";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError, zodError } from "@/lib/api-guard";
+import { canReportProduction } from "@/lib/roles-and-statuses";
 import { audit } from "@/lib/audit";
 
 const productionInput = z.object({

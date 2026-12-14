@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { ROLE_LABELS, canAccessPath, type Role } from "@/lib/constants";
+import { ROLE_LABELS, canAccessPath, type Role } from "@/lib/roles-and-statuses";
 
 const ITEMS = [
   { href: "/dashboard", label: "Dashboard" },

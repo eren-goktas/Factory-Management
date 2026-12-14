@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { jsonError, requireUser, zodError } from "@/lib/api";
-import { notifyRole } from "@/lib/ai-assign";
+import { prisma } from "@/lib/database";
+import { jsonError, requireUser, zodError } from "@/lib/api-guard";
+import { notifyRole } from "@/lib/technician-assignment";
 
 const schema = z.object({
   workOrderId: z.string().min(1),

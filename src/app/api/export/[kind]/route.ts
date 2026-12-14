@@ -1,9 +1,9 @@
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError } from "@/lib/api";
-import { csvResponse } from "@/lib/export";
-import { getActiveSchedule, maintenanceFor } from "@/lib/schedule";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError } from "@/lib/api-guard";
+import { csvResponse } from "@/lib/csv-export";
+import { getActiveSchedule, maintenanceFor } from "@/lib/schedule-service";
 import { machineReliability, machineUtilization } from "@/lib/reports";
-import { formatDateTime as fmt } from "@/lib/utils";
+import { formatDateTime as fmt } from "@/lib/date-format";
 
 const DAY = 24 * 3600_000;
 

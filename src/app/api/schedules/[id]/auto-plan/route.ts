@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError } from "@/lib/api";
-import { isEditableSchedule } from "@/lib/constants";
-import { runAutoPlan } from "@/lib/auto-plan";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError } from "@/lib/api-guard";
+import { isEditableSchedule } from "@/lib/roles-and-statuses";
+import { runAutoPlan } from "@/lib/auto-plan-service";
 import { audit } from "@/lib/audit";
 
 /** Taslak çizelgeyi otomatik planlar. Çakışmalar yine onaya göndermeden önce kontrol edilir. */

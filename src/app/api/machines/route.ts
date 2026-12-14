@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError, zodError } from "@/lib/api";
-import { MACHINE_CATEGORIES } from "@/lib/constants";
-import { maintenanceFor } from "@/lib/schedule";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError, zodError } from "@/lib/api-guard";
+import { MACHINE_CATEGORIES } from "@/lib/roles-and-statuses";
+import { maintenanceFor } from "@/lib/schedule-service";
 import { audit } from "@/lib/audit";
 
 /** ?scheduleId= verilirse o çizelgenin planlayıcı bakımları da döner; yoksa genel bakımlar ve aktif çizelgeninkiler. */

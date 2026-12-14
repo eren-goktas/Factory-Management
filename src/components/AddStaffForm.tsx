@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { MACHINE_CATEGORIES, POSITION_LABELS, POSITIONS } from "@/lib/constants";
+import { MACHINE_CATEGORIES, POSITION_LABELS, POSITIONS } from "@/lib/roles-and-statuses";
 
 const OTHER_SKILLS = ["MECHANICAL", "HYDRAULIC", "ELECTRICAL", "PNEUMATIC", "PLC", "OPERATOR"];
 const empty = { name: "", email: "", password: "", position: "OPERATOR", lunchGroup: "A", skills: [] as string[] };

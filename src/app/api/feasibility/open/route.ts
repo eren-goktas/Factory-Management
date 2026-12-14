@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/api";
+import { requireUser } from "@/lib/api-guard";
 import { forecastOpenOrders } from "@/lib/feasibility";
 
 /** Açık iş emirlerinin mevcut yükle tahmini bitişi ve kararı. */

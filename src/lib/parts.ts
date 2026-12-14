@@ -1,7 +1,7 @@
 /** Parça kartından sipariş iş emirleri: her rota adımı için bir iş emri, sırayla birbirine bağlı. */
 import { z } from "zod";
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { COMPLEXITIES, MACHINE_CATEGORIES, PRIORITIES } from "@/lib/constants";
+import { COMPLEXITIES, MACHINE_CATEGORIES, PRIORITIES } from "@/lib/roles-and-statuses";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 

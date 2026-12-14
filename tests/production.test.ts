@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canReportProduction } from "@/lib/constants";
+import { canReportProduction } from "@/lib/roles-and-statuses";
 import { userInput } from "@/lib/users";
 import { estimateHours } from "@/lib/parts";
 

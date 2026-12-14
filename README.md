@@ -35,13 +35,13 @@ Sign in with **planner@factory.com / planner123** (other roles below). To start 
 
 ### Who owns what (Lab 7)
 
-| Member | Use cases | Requirement area |
-|---|---|---|
-| Mert Türkoğlu | UC-03 Create work order · UC-04 Import work orders from CSV | FR-01, FR-02 |
-| Arda Efe Turhan | UC-01 Assign work order and resolve conflicts · UC-05 Auto-plan a draft | FR-03, FR-04 |
-| Beren Fıçıcı | UC-06 Register planned maintenance · UC-07 Report a machine breakdown | FR-05, FR-06 |
-| Serhat Nazım Yeşilyurt | UC-02 Approve and publish schedule · UC-08 Report production progress | FR-07, FR-08 |
-| Eren Göktaş | UC-09 Check new order feasibility · UC-10 Manage workshop staff | FR-09, FR-10 |
+| Member | Faculty no | Use cases | Requirement area |
+|---|---|---|---|
+| Mert Türkoğlu | 273224037 | UC-03 Create work order · UC-04 Import work orders from CSV | FR-01, FR-02 |
+| Arda Efe Turhan | — | UC-01 Assign work order and resolve conflicts · UC-05 Auto-plan a draft | FR-03, FR-04 |
+| Beren Fıçıcı | 273224017 | UC-06 Register planned maintenance · UC-07 Report a machine breakdown | FR-05, FR-06 |
+| Serhat Nazım Yeşilyurt | 273224032 | UC-02 Approve and publish schedule · UC-08 Report production progress | FR-07, FR-08 |
+| Eren Göktaş | 273224034 | UC-09 Check new order feasibility · UC-10 Manage workshop staff | FR-09, FR-10 |
 
 ## Features
 
@@ -93,7 +93,7 @@ npm run db:reset                # restore demo data afterwards
 src/app/(auth)/     pages (dashboard, work-orders, schedules, machines, parts, staff, capacity, reports, …)
 src/app/api/        route handlers (the scheduling service)
 src/lib/            domain logic: planner, auto-plan, conflicts, calendar, schedule, feasibility, export
-src/components/     UI components (GanttBoard, forms, cards)
+src/components/     UI components (ScheduleGanttBoard, forms, cards)
 prisma/             schema.prisma and seed.ts
 tests/              unit tests (Vitest)
 scripts/            acceptance.mjs end-to-end checks

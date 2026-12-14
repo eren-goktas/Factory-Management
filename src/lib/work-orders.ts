@@ -2,7 +2,7 @@
  * İş emri doğrulama (FR-01) ve CSV içe aktarma ayrıştırıcısı (FR-02). DB'den bağımsızdır; birim testleri tests/ altında.
  */
 import { z } from "zod";
-import { MACHINE_CATEGORIES, PRIORITIES } from "@/lib/constants";
+import { MACHINE_CATEGORIES, PRIORITIES } from "@/lib/roles-and-statuses";
 
 /** Yalnızca tarih verilen teslim tarihleri ("2026-11-03") o günün sonu olarak yorumlanır. */
 const dateLike = z.union([z.string(), z.date()]).transform((v, ctx) => {

@@ -14,7 +14,7 @@
 import {
   addDays, assignLunchGroups, atMinute, consume, dayStart, isWorkday, machinePauses, skipBlocked,
   MINUTE_MS, WORKDAY_END_MIN, WORKDAY_START_MIN, type Interval, type LunchGroup,
-} from "@/lib/calendar";
+} from "@/lib/shift-calendar";
 
 export interface PlanMachine {
   id: string;

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError } from "@/lib/api";
-import { MAINTENANCE_ROLES } from "@/lib/constants";
-import { notifyAffectedPlanners } from "@/lib/schedule";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError } from "@/lib/api-guard";
+import { MAINTENANCE_ROLES } from "@/lib/roles-and-statuses";
+import { notifyAffectedPlanners } from "@/lib/schedule-service";
 import { audit } from "@/lib/audit";
 
 type P = { params: { id: string } };

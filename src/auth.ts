@@ -2,7 +2,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/database";
 import { authConfig } from "@/auth.config";
 
 const credentialsSchema = z.object({ email: z.string().email(), password: z.string().min(1) });

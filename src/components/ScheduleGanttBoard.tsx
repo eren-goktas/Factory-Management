@@ -5,7 +5,7 @@
  * Bırakılan nokta 15 dakikaya yuvarlanır.
  */
 import { useState } from "react";
-import { atMinute, formatClock, LUNCH_WINDOWS, machinePauses, MINUTE_MS, WORKDAY_END_MIN, WORKDAY_START_MIN, type LunchGroup } from "@/lib/calendar";
+import { atMinute, formatClock, LUNCH_WINDOWS, machinePauses, MINUTE_MS, WORKDAY_END_MIN, WORKDAY_START_MIN, type LunchGroup } from "@/lib/shift-calendar";
 
 export type GanttMachine = {
   id: string; name: string; description: string | null; category: string; operatorsRequired: number; runsUnattended: boolean;
@@ -29,7 +29,7 @@ const DRAG_A = "application/x-assignment";
 
 const firstName = (n: string) => n.split(" ")[0];
 
-export default function GanttBoard({ day0, machines, assignments, crew, conflictIds, editable, selected, onSelect, onCreate, onMove }: {
+export default function ScheduleGanttBoard({ day0, machines, assignments, crew, conflictIds, editable, selected, onSelect, onCreate, onMove }: {
   day0: number;
   machines: GanttMachine[];
   assignments: GanttAssignment[];

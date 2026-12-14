@@ -1,6 +1,6 @@
 import type { NextAuthConfig } from "next-auth";
 import { NextResponse } from "next/server";
-import { canAccessPath } from "@/lib/constants";
+import { canAccessPath } from "@/lib/roles-and-statuses";
 
 /** Edge uyumlu yapılandırma (middleware'de kullanılır; Prisma/bcrypt içermez). */
 export const authConfig = {

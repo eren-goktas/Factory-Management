@@ -1,4 +1,4 @@
-import { SCHEDULE_STATUS_LABELS, type ScheduleStatus } from "@/lib/constants";
+import { SCHEDULE_STATUS_LABELS, type ScheduleStatus } from "@/lib/roles-and-statuses";
 
 const COLORS: Record<string, string> = {
   DRAFT: "bg-slate-200 text-slate-800", PENDING: "bg-amber-100 text-amber-800",

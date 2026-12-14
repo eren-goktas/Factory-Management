@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { requireUser, jsonError, zodError } from "@/lib/api";
-import { dayStart } from "@/lib/calendar";
+import { prisma } from "@/lib/database";
+import { requireUser, jsonError, zodError } from "@/lib/api-guard";
+import { dayStart } from "@/lib/shift-calendar";
 import { audit } from "@/lib/audit";
-import { ABSENCE_ROLES } from "@/lib/constants";
+import { ABSENCE_ROLES } from "@/lib/roles-and-statuses";
 
 const absenceInput = z.object({
   userId: z.string().min(1, "Select an employee"),

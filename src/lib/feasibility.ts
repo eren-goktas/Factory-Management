@@ -6,11 +6,11 @@
  * NOT_FEASIBLE), en erken söz verilebilecek teslim tarihi (capable-to-promise), darboğaz makine tipi,
  * hammadde yeterliliği ve gecikme varsa fazla mesai senaryolarıdır.
  */
-import { prisma } from "@/lib/prisma";
-import { autoPlan, type PlanInput, type PlanJob, type PlanResult } from "@/lib/planner";
-import { loadPlanInput, roundedNow } from "@/lib/auto-plan";
-import { addDays, dayStart, isWorkday, MINUTE_MS, WORKDAY_END_MIN, WORKDAY_START_MIN } from "@/lib/calendar";
-import { PLANNING_HORIZON_DAYS } from "@/lib/constants";
+import { prisma } from "@/lib/database";
+import { autoPlan, type PlanInput, type PlanJob, type PlanResult } from "@/lib/planning-engine";
+import { loadPlanInput, roundedNow } from "@/lib/auto-plan-service";
+import { addDays, dayStart, isWorkday, MINUTE_MS, WORKDAY_END_MIN, WORKDAY_START_MIN } from "@/lib/shift-calendar";
+import { PLANNING_HORIZON_DAYS } from "@/lib/roles-and-statuses";
 
 export type Verdict = "FEASIBLE" | "RISKY" | "NOT_FEASIBLE";
 

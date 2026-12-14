@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import StatusBadge from "@/components/StatusBadge";
 import ExportButtons from "@/components/ExportButtons";
-import GanttBoard, { DRAG_WO, type GanttAssignment, type GanttCrew, type GanttMachine } from "@/components/GanttBoard";
-import { changeKind, CHANGE_META } from "@/lib/changes";
-import { CONFLICT_TYPE_LABELS, type Conflict } from "@/lib/conflicts";
-import type { PlanWarning } from "@/lib/planner";
-import { canReportProduction, isEditableSchedule, PROGRESS_ROLES, WORK_ORDER_STATUSES, WORK_ORDER_STATUS_LABELS, POSITION_LABELS, type Position, type Role } from "@/lib/constants";
-import { addDays, dayStart, isWorkday } from "@/lib/calendar";
-import { formatDate } from "@/lib/utils";
+import ScheduleGanttBoard, { DRAG_WO, type GanttAssignment, type GanttCrew, type GanttMachine } from "@/components/ScheduleGanttBoard";
+import { changeKind, CHANGE_META } from "@/lib/schedule-changes";
+import { CONFLICT_TYPE_LABELS, type Conflict } from "@/lib/schedule-conflicts";
+import type { PlanWarning } from "@/lib/planning-engine";
+import { canReportProduction, isEditableSchedule, PROGRESS_ROLES, WORK_ORDER_STATUSES, WORK_ORDER_STATUS_LABELS, POSITION_LABELS, type Position, type Role } from "@/lib/roles-and-statuses";
+import { addDays, dayStart, isWorkday } from "@/lib/shift-calendar";
+import { formatDate } from "@/lib/date-format";
 
 type WO = { id: string; code: string; title: string | null; description: string; durationHours: number; status: string; type: string; machineCategory: string | null; dueDate: string | null; quantity: number | null; producedQty: number; scrapQty: number; priority: string };
 type A = GanttAssignment & { workOrderId: string; isNew: boolean; isModified: boolean; lastApprovedStartTime: string | null; lastApprovedEndTime: string | null; lastApprovedMachineId: string | null; workOrder: GanttAssignment["workOrder"] & WO };
@@ -169,7 +169,7 @@ export default function ScheduleEditor({ params }: { params: { id: string } }) {
             })}
           </div>
 
-          <GanttBoard day0={day0} machines={machines} assignments={dayAs} crew={crew} conflictIds={conflictIds} editable={editable && !busy}
+          <ScheduleGanttBoard day0={day0} machines={machines} assignments={dayAs} crew={crew} conflictIds={conflictIds} editable={editable && !busy}
             selected={selA} onSelect={setSelA}
             onCreate={(workOrderId, machineId, start) => call(`/api/schedules/${s.id}/assignments`, "POST", { workOrderId, machineId, startTime: new Date(start).toISOString() })}
             onMove={(id, machineId, start) => call(`/api/schedules/${s.id}/assignments/${id}`, "PUT", { machineId, startTime: new Date(start).toISOString() })} />

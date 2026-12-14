@@ -1,7 +1,7 @@
-import { prisma } from "@/lib/prisma";
-import { autoPlan, type PlanInput, type PlanResult } from "@/lib/planner";
-import { addDays, dayStart, MINUTE_MS, type LunchGroup } from "@/lib/calendar";
-import { PLANNING_HORIZON_DAYS } from "@/lib/constants";
+import { prisma } from "@/lib/database";
+import { autoPlan, type PlanInput, type PlanResult } from "@/lib/planning-engine";
+import { addDays, dayStart, MINUTE_MS, type LunchGroup } from "@/lib/shift-calendar";
+import { PLANNING_HORIZON_DAYS } from "@/lib/roles-and-statuses";
 
 /** Otomatik planlama ufku (gün). BR-04'teki 31 günlük sınırın içinde kalır. */
 export const AUTO_PLAN_DAYS = 14;

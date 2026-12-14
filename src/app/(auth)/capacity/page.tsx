@@ -2,8 +2,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import FeasibilityCard, { type Feasibility } from "@/components/FeasibilityCard";
-import { PRIORITIES, PRIORITY_LABELS } from "@/lib/constants";
-import { dateInputToMidnight, formatDate } from "@/lib/utils";
+import { PRIORITIES, PRIORITY_LABELS } from "@/lib/roles-and-statuses";
+import { dateInputToMidnight, formatDate } from "@/lib/date-format";
 
 type Cell = { category: string; week: number; weekStart: number; capacityHours: number; demandHours: number; load: number };
 type Heat = { weeks: number[]; categories: string[]; cells: Cell[] };
