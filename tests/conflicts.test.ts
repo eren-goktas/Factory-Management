@@ -53,3 +53,21 @@ describe("atölye çakışmaları (operatör, izin, rota sırası, çubuk çapı
     expect(types(detectConflicts([{ id: "a", machineId: "m2", startTime: d(0), endTime: d(1), requiredDiameter: 40 }], [], ms))).toEqual(["MACHINE_TYPE"]);
   });
 });
+
+describe("deactivated employee still planned (INACTIVE)", () => {
+  const people = [{ id: "ali", name: "Ali Yıldız" }, { id: "elif", name: "Elif Öztürk" }];
+  const job = (over: object = {}) => ({ id: "a", machineId: "m1", startTime: d(10), endTime: d(12), label: "WO-1", operatorIds: ["ali"], ...over });
+  const inactive = (list: ReturnType<typeof job>[], now = d(0)) =>
+    detectConflicts(list, [], machines, undefined, { people, inactiveIds: ["ali"], now }).filter((c) => c.type === "INACTIVE");
+
+  it("a future job of a deactivated operator is reported with the person's name", () => {
+    const c = inactive([job()]);
+    expect(c).toHaveLength(1);
+    expect(c[0].message).toContain("Ali Yıldız");
+    expect(c[0].assignmentIds).toEqual(["a"]);
+  });
+  it("a finished job in the past is history, not a conflict", () => expect(inactive([job()], d(13))).toHaveLength(0));
+  it("a deactivated setter is reported too", () => expect(inactive([job({ operatorIds: ["elif"], setupById: "ali" })])).toHaveLength(1));
+  it("active people raise nothing", () => expect(inactive([job({ operatorIds: ["elif"] })])).toHaveLength(0));
+  it("a removed assignment is ignored", () => expect(inactive([job({ isRemoved: true })])).toHaveLength(0));
+});

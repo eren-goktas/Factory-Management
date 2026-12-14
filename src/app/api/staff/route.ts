@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/database";
 import { requireUser, jsonError, zodError } from "@/lib/api-guard";
 import { addDays, dayStart } from "@/lib/shift-calendar";
-import { POSITION_RANK } from "@/lib/roles-and-statuses";
+import { POSITION_RANK, STAFF_MANAGER_ROLES } from "@/lib/roles-and-statuses";
 import { staffInput } from "@/lib/users";
 import { audit } from "@/lib/audit";
 
@@ -24,7 +24,7 @@ export async function GET() {
 
 /** UC-10: yeni atölye çalışanı. Giriş için WORKER rolüyle hesap açılır; planlayıcı bir sonraki planda onu kullanır. */
 export async function POST(req: Request) {
-  const r = await requireUser(["PLANNER", "ADMIN"]); if (r.response) return r.response;
+  const r = await requireUser(STAFF_MANAGER_ROLES); if (r.response) return r.response;
   const parsed = staffInput.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return zodError(parsed.error);
   const d = parsed.data;

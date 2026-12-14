@@ -43,17 +43,17 @@ export async function getScheduleConflicts(schedule: { id: string; weekStart: Da
     db.maintenancePeriod.findMany({ where: { endTime: { gt: from }, startTime: { lt: to }, ...maintenanceFor(schedule.id) } }),
     db.shift.findMany({ where: { endTime: { gt: from }, startTime: { lt: to } } }),
     db.absence.findMany({ where: { date: { gte: from, lt: to } } }),
-    db.user.findMany({ where: { position: { not: "" } }, select: { id: true, name: true } }),
+    db.user.findMany({ where: { position: { not: "" } }, select: { id: true, name: true, isActive: true } }),
   ]);
   return detectConflicts(
     assignments.map((a) => ({
       ...a, label: a.workOrder.code, requiredCategory: a.workOrder.machineCategory, requiredDiameter: a.workOrder.part?.barDiameter ?? null,
-      predecessorWorkOrderId: a.workOrder.predecessorId, operatorIds: a.operators.map((o) => o.userId),
+      predecessorWorkOrderId: a.workOrder.predecessorId, operatorIds: a.operators.map((o) => o.userId), setupById: a.setupById,
     })),
     maintenance,
     machines,
     shifts,
-    { absences, people },
+    { absences, people, inactiveIds: people.filter((p) => !p.isActive).map((p) => p.id), now: new Date() },
   );
 }
 
@@ -65,10 +65,10 @@ export async function pickOperators(
   db: Db, scheduleId: string, machine: { id: string; category: string; operatorsRequired: number }, start: Date, end: Date, excludeAssignmentId?: string,
 ): Promise<string[]> {
   const day = new Date(start); day.setHours(0, 0, 0, 0);
-  const crew = await db.crewDay.findMany({ where: { scheduleId, date: day, machineId: machine.id } });
+  const crew = await db.crewDay.findMany({ where: { scheduleId, date: day, machineId: machine.id, user: { isActive: true } } });
   if (crew.length >= machine.operatorsRequired) return crew.slice(0, machine.operatorsRequired).map((c) => c.userId);
   const [workers, absent, busy] = await Promise.all([
-    db.user.findMany({ where: { position: { in: ["OPERATOR", "CIRAK"] } } }),
+    db.user.findMany({ where: { position: { in: ["OPERATOR", "CIRAK"] }, isActive: true } }),
     db.absence.findMany({ where: { date: day } }),
     db.assignmentOperator.findMany({
       where: { assignment: { scheduleId, isRemoved: false, id: { not: excludeAssignmentId }, startTime: { lt: end }, endTime: { gt: start } } },
@@ -174,4 +174,47 @@ export async function notifyAffectedPlanners(machine: { id: string; name: string
     await notifyRole("PLANNER", `${machine.name} ${cause} affects ${affected.length} assignment(s), please reschedule: ${codes}`, `/schedules/${target.schedule.id}`);
   }
   return affected;
+}
+
+/** Statuses whose jobs still matter: drafts being edited, plans waiting for approval and the active plan. */
+const LIVE_SCHEDULE_STATUSES = ["DRAFT", "REJECTED", "PENDING", "APPROVED"];
+
+export interface InactiveStaffWork {
+  person: string;
+  jobs: { workOrderCode: string; machine: string; start: Date; scheduleId: string; scheduleStatus: string; role: "operator" | "setter" }[];
+  tasks: { id: string; code: string; title: string }[];
+}
+
+/**
+ * Unfinished work still given to deactivated employees: schedule jobs (as operator or setter) that end in the
+ * future, and maintenance/breakdown tasks that are not completed. Planners are warned until it is moved.
+ */
+export async function findWorkOfInactiveStaff(db: Db = prisma, now = new Date()): Promise<InactiveStaffWork[]> {
+  const [assignments, tasks] = await Promise.all([
+    db.assignment.findMany({
+      where: {
+        isRemoved: false, endTime: { gt: now }, schedule: { status: { in: LIVE_SCHEDULE_STATUSES } },
+        OR: [{ operators: { some: { user: { isActive: false } } } }, { setupBy: { isActive: false } }],
+      },
+      include: {
+        schedule: { select: { id: true, status: true } }, workOrder: { select: { code: true } }, machine: { select: { name: true } },
+        operators: { where: { user: { isActive: false } }, include: { user: { select: { name: true } } } },
+        setupBy: { select: { name: true, isActive: true } },
+      },
+      orderBy: { startTime: "asc" },
+    }),
+    db.workOrder.findMany({
+      where: { type: { not: "PRODUCTION" }, completedAt: null, approvalStatus: { not: "REJECTED" }, worker: { isActive: false } },
+      select: { id: true, code: true, title: true, description: true, worker: { select: { name: true } } },
+    }),
+  ]);
+  const byPerson = new Map<string, InactiveStaffWork>();
+  const entry = (name: string) => byPerson.get(name) ?? byPerson.set(name, { person: name, jobs: [], tasks: [] }).get(name)!;
+  for (const a of assignments) {
+    const base = { workOrderCode: a.workOrder.code, machine: a.machine.name, start: a.startTime, scheduleId: a.schedule.id, scheduleStatus: a.schedule.status };
+    for (const o of a.operators) entry(o.user.name).jobs.push({ ...base, role: "operator" });
+    if (a.setupBy && !a.setupBy.isActive) entry(a.setupBy.name).jobs.push({ ...base, role: "setter" });
+  }
+  for (const w of tasks) if (w.worker) entry(w.worker.name).tasks.push({ id: w.id, code: w.code, title: w.title ?? w.description });
+  return [...byPerson.values()];
 }

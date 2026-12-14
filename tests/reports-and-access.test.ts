@@ -1,7 +1,8 @@
 /** FR-09 rapor hesapları ve NFR-04 sayfa erişim kuralları. */
 import { describe, it, expect } from "vitest";
 import { delayedWorkOrders, machineUtilization } from "@/lib/reports";
-import { canAccessPath, canUpdateTaskSteps, canViewWorkOrder, isEditableSchedule, seesApprovedOnly } from "@/lib/roles-and-statuses";
+import { canAccessPath, canUpdateTaskSteps, canViewWorkOrder, isEditableSchedule, seesApprovedOnly, STAFF_MANAGER_ROLES } from "@/lib/roles-and-statuses";
+import { taskProgress } from "@/lib/task-progress";
 
 const at = (h: number) => new Date(Date.UTC(2026, 10, 3) + h * 3600_000);
 
@@ -87,5 +88,20 @@ describe("maintenance task steps: who may see and tick them", () => {
     expect(canViewWorkOrder(elif, "ali", false)).toBe(false);
     expect(canViewWorkOrder(elif, null, true)).toBe(true);
     expect(canViewWorkOrder({ id: "m", role: "MANAGER" }, "ali", false)).toBe(true);
+  });
+});
+
+describe("staff management and task progress", () => {
+  it("planner, manager and admin may add and remove staff; supervisor may not", () => {
+    expect(STAFF_MANAGER_ROLES).toEqual(expect.arrayContaining(["PLANNER", "MANAGER", "ADMIN"]));
+    expect(STAFF_MANAGER_ROLES).not.toContain("SUPERVISOR");
+  });
+  it("progress is weighted by planned minutes", () => {
+    const p = taskProgress([{ isDone: true, durationMinutes: 90 }, { isDone: false, durationMinutes: 30 }]);
+    expect(p).toEqual({ done: 1, total: 2, percent: 75 });
+  });
+  it("no steps means 0 %, all steps done means 100 %", () => {
+    expect(taskProgress([]).percent).toBe(0);
+    expect(taskProgress([{ isDone: true, durationMinutes: 5 }, { isDone: true, durationMinutes: 0 }]).percent).toBe(100);
   });
 });

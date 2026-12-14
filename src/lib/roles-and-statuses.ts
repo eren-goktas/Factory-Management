@@ -96,6 +96,9 @@ export function canReportProduction(user: { role: string; position?: string | nu
   return user.position === "OPERATOR" && isOwnAssignment;
 }
 
+/** Roles that may add, deactivate and reactivate workshop staff (UC-10). */
+export const STAFF_MANAGER_ROLES: Role[] = ["PLANNER", "MANAGER", "ADMIN"];
+
 /** Who may tick the steps of a maintenance/breakdown task: the assigned worker, or a supervisor, planner or admin. */
 export function canUpdateTaskSteps(user: { id: string; role: string }, assignedWorkerId: string | null) {
   return (assignedWorkerId !== null && user.id === assignedWorkerId) || PROGRESS_ROLES.includes(user.role as Role);

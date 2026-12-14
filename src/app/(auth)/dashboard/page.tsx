@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/database";
 import StatusBadge from "@/components/StatusBadge";
 import EmergencyButton from "@/components/EmergencyButton";
+import TaskProgressBar from "@/components/TaskProgressBar";
 
 const fmt = (d: Date) => d.toLocaleString("en-GB", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" });
 
@@ -77,6 +78,8 @@ export default async function Dashboard({ searchParams }: { searchParams: { yetk
 
       {role === "WORKER" && <WorkerAssignments userId={userId} />}
 
+      {["PLANNER", "MANAGER", "SUPERVISOR", "MAINTENANCE", "ADMIN"].includes(role) && <MaintenanceProgress />}
+
       {role === "ADMIN" && (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <Card title="Users" value={await prisma.user.count()} />
@@ -139,21 +142,48 @@ async function WorkerAssignments({ userId }: { userId: string }) {
 async function MyTasks({ userId }: { userId: string }) {
   const items = await prisma.workOrder.findMany({
     where: { workerId: userId, approvalStatus: "ACTIVE", completedAt: null },
-    include: { machine: true, steps: { select: { isDone: true } } }, orderBy: { plannedStart: "asc" },
+    include: { machine: true, steps: { select: { isDone: true, durationMinutes: true } } }, orderBy: { plannedStart: "asc" },
   });
   if (!items.length) return null;
   return (
     <div>
       <h2 className="mb-2 font-semibold">My Tasks</h2>
-      <ul className="divide-y rounded border bg-white">{items.map((w) => {
-        const done = w.steps.filter((s) => s.isDone).length;
-        return (
-          <li key={w.id} className="flex items-center justify-between p-3 text-sm">
-            <Link href={`/work-orders/${w.id}`} className="text-blue-700 hover:underline">{w.code} — {w.title ?? w.description} ({w.machine?.name ?? "—"})</Link>
-            <span className="text-slate-600">{done}/{w.steps.length} steps · {w.plannedStart ? fmt(w.plannedStart) : "—"}</span>
-          </li>
-        );
-      })}</ul>
+      <ul className="divide-y rounded border bg-white">{items.map((w) => (
+        <li key={w.id} className="flex items-center justify-between gap-4 p-3 text-sm">
+          <Link href={`/work-orders/${w.id}`} className="text-blue-700 hover:underline">{w.code} — {w.title ?? w.description} ({w.machine?.name ?? "—"})</Link>
+          <div className="flex items-center gap-3">
+            <TaskProgressBar steps={w.steps} className="w-44" />
+            <span className="whitespace-nowrap text-slate-600">{w.plannedStart ? fmt(w.plannedStart) : "—"}</span>
+          </div>
+        </li>
+      ))}</ul>
+    </div>
+  );
+}
+
+/** Open maintenance and breakdown tasks with their progress, for the people who follow them up. */
+async function MaintenanceProgress() {
+  const items = await prisma.workOrder.findMany({
+    where: { type: { in: ["MAINTENANCE", "BREAKDOWN"] }, completedAt: null, approvalStatus: { not: "REJECTED" } },
+    include: { machine: true, worker: { select: { name: true } }, steps: { select: { isDone: true, durationMinutes: true } } },
+    orderBy: [{ plannedStart: "asc" }, { createdAt: "desc" }],
+    take: 12,
+  });
+  if (!items.length) return null;
+  return (
+    <div>
+      <h2 className="mb-2 font-semibold">Maintenance &amp; Breakdown Progress</h2>
+      <table className="w-full rounded border bg-white text-sm">
+        <thead className="bg-slate-100 text-left"><tr><th className="p-2">Task</th><th className="p-2">Machine</th><th className="p-2">Technician</th><th className="p-2">Progress</th></tr></thead>
+        <tbody>{items.map((w) => (
+          <tr key={w.id} className="border-t">
+            <td className="p-2"><Link href={`/work-orders/${w.id}`} className="text-blue-700 hover:underline">{w.code}</Link> — {w.title ?? w.description}</td>
+            <td className="p-2">{w.machine?.name ?? "—"}</td>
+            <td className="p-2">{w.worker?.name ?? <span className="text-amber-700">Not assigned</span>}</td>
+            <td className="p-2"><TaskProgressBar steps={w.steps} /></td>
+          </tr>
+        ))}</tbody>
+      </table>
     </div>
   );
 }
