@@ -4,6 +4,7 @@ import { prisma } from "@/lib/database";
 import StatusBadge from "@/components/StatusBadge";
 import EmergencyButton from "@/components/EmergencyButton";
 import TaskProgressBar from "@/components/TaskProgressBar";
+import MachineBoard from "@/components/MachineBoard";
 
 const fmt = (d: Date) => d.toLocaleString("en-GB", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" });
 
@@ -78,7 +79,12 @@ export default async function Dashboard({ searchParams }: { searchParams: { yetk
 
       {role === "WORKER" && <WorkerAssignments userId={userId} />}
 
-      {["PLANNER", "MANAGER", "SUPERVISOR", "MAINTENANCE", "ADMIN"].includes(role) && <MaintenanceProgress />}
+      {["PLANNER", "MANAGER", "SUPERVISOR", "MAINTENANCE", "ADMIN"].includes(role) && (
+        <>
+          <MachineBoard />
+          <MaintenanceProgress />
+        </>
+      )}
 
       {role === "ADMIN" && (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">

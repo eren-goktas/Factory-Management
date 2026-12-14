@@ -9,3 +9,6 @@ prisma/*.db
 prisma/*.db-journal
 coverage/
 backups/
+
+# Visual Studio
+.vs/
