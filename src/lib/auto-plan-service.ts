@@ -30,8 +30,7 @@ export async function loadPlanInput(startDay: number, days: number, now: number)
   ]);
 
   const jobs = workOrders
-    // Onaylı planda bu çizelge başlamadan bitecek işler yeniden planlanmaz
-    .filter((w) => !(w.status === "SCHEDULED" && w.plannedEnd && +w.plannedEnd <= startDay))
+    .filter((w) => !finishesBeforeDraft(w, startDay, now))
     .map((w) => ({
       id: w.id, code: w.code, priority: w.priority, dueDate: w.dueDate ? +w.dueDate : null, category: w.machineCategory,
       barDiameter: w.part?.barDiameter ?? null, partId: w.partId,
@@ -49,6 +48,14 @@ export async function loadPlanInput(startDay: number, days: number, now: number)
     blocked: blocked.map((b) => ({ machineId: b.machineId, start: +b.startTime, end: +b.endTime })),
     jobs,
   };
+}
+
+/**
+ * Onaylı planda bu çizelge başlamadan bitecek işler yeniden planlanmaz. Bitişi geçmişte kalan ama
+ * tamamlanmamış işler ise (üretim girilmemiş, gecikmiş) bitmiş sayılmaz ve yeniden planlanır.
+ */
+export function finishesBeforeDraft(w: { status: string; plannedEnd: Date | null }, startDay: number, now: number) {
+  return w.status === "SCHEDULED" && w.plannedEnd != null && +w.plannedEnd <= startDay && +w.plannedEnd > now;
 }
 
 /** Şimdiki zaman, 15 dakikaya yukarı yuvarlanmış (geçmiş saatlere iş konmaz). */
