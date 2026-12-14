@@ -1,7 +1,7 @@
 # Factory Production Scheduling System
 
-[![CI](https://github.com/eren-goktas/Factory-Management/actions/workflows/ci.yml/badge.svg?branch=improve/requirements-alignment)](https://github.com/eren-goktas/Factory-Management/actions/workflows/ci.yml)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/eren-goktas/Factory-Management?ref=improve/requirements-alignment&quickstart=1)
+[![CI](https://github.com/eren-goktas/Factory-Management/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/eren-goktas/Factory-Management/actions/workflows/ci.yml)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/eren-goktas/Factory-Management?ref=main&quickstart=1)
 
 SDST group project of team **Masked Five** — Mert Türkoğlu, Arda Efe Turhan, Beren Fıçıcı, Serhat Nazım Yeşilyurt, Eren Göktaş.
 
@@ -17,12 +17,9 @@ A web application that replaces Excel/whiteboard production planning with one sh
 | **Mac / Linux** | Run `./start-mac-linux.sh` in the repo folder | [Node.js LTS](https://nodejs.org) |
 | **By hand** | `npm install` → `npm run setup` → `npm run dev` → http://localhost:3000 | Node.js 20+ |
 
-Sign in with **planner@factory.com / planner123** (other roles below). To start again from clean demo data: `npm run db:reset`.
+Sign in with **planner@factory.com / planner123** (other roles below). To start again from clean demo data: `npm run db:reset` (your current data is backed up first).
 
 > **Reviewers start here:** [`docs/`](docs/README.md) holds the merged team documentation (Labs 2–7) and each member's individual Lab 7 detailed design (Word + PDF), all diagrams and the test evidence.
-
-> Until pull request #3 is merged, the code and documents live on the branch `improve/requirements-alignment`. Clone it with
-> `git clone -b improve/requirements-alignment https://github.com/eren-goktas/Factory-Management.git`
 
 ## Documentation
 
@@ -77,6 +74,19 @@ Demo accounts (local seed data only):
 | maintenance@factory.com | maintenance123 | Maintenance Engineer |
 | worker@factory.com | worker123 | Operator |
 | admin@factory.com | admin123 | System Administrator |
+
+## Where the data is saved, and backups
+
+Everything entered in the app (schedules, work orders, staff, maintenance…) is saved on your own computer in the SQLite file `prisma/dev.db`. It is not uploaded to GitHub, so each team member has their own copy.
+
+```bash
+npm run db:backup               # copy the database to backups/dev-<date>_<time>.db
+npm run db:backups              # list the backups
+npm run db:restore              # restore the newest backup (stop npm run dev first)
+npm run db:restore -- <file>    # restore a chosen backup
+```
+
+`npm run db:reset` and `db:restore` save the current database to `backups/` before they change it, so nothing is lost by mistake. The `backups/` folder is not uploaded to GitHub either.
 
 ## Tests
 
