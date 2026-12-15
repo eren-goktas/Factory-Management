@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import StatusBadge from "@/components/StatusBadge";
 import ExportButtons from "@/components/ExportButtons";
-import ScheduleGanttBoard, { DRAG_WO, type GanttAssignment, type GanttCrew, type GanttMachine } from "@/components/ScheduleGanttBoard";
+import ScheduleGanttBoard, { DRAG_A, DRAG_WO, type GanttAssignment, type GanttCrew, type GanttMachine } from "@/components/ScheduleGanttBoard";
 import { changeKind, CHANGE_META } from "@/lib/schedule-changes";
 import { CONFLICT_TYPE_LABELS, type Conflict } from "@/lib/schedule-conflicts";
 import type { PlanWarning } from "@/lib/planning-engine";
@@ -44,6 +44,7 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
   const [msg, setMsg] = useState("");
   const [placing, setPlacing] = useState<PlaceRequest | null>(null);
   const [staff, setStaff] = useState<StaffOption[]>([]);
+  const [dropBack, setDropBack] = useState(false);
 
   const load = useCallback(async () => {
     const [sr, cr, mr, kr, wr] = await Promise.all([
@@ -103,6 +104,11 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
     return r.ok ? j : null;
   }
 
+  /** Takes a placed job off the plan; its hours go back to the unscheduled list. */
+  async function unschedule(id: string) {
+    if (await call(`/api/schedules/${s!.id}/assignments/${id}`, "DELETE")) setSelA((cur) => (cur === id ? null : cur));
+  }
+
   async function autoPlan() {
     if (s!.assignments.length && !confirm("Auto-planning rebuilds the assignments in this schedule. Continue?")) return;
     const r = await call(`/api/schedules/${s!.id}/auto-plan`, "POST");
@@ -132,7 +138,7 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
       </div>
       {s.notes && <p className="text-sm text-slate-600">Note: {s.notes}</p>}
       {msg && <p className="rounded bg-red-50 p-2 text-sm text-red-700">{msg}</p>}
-      {!editable && <p className="text-sm text-slate-500">This schedule is shown read-only.</p>}
+      {!editable && <p className="text-sm text-slate-500">This schedule is shown read-only.{s.status === "APPROVED" || s.status === "PENDING" ? " Approved or pending schedules cannot be changed; edit a draft schedule to move jobs back to Unscheduled Work Orders." : ""}</p>}
 
       {warnings && (
         <details open className="rounded border bg-white p-3 text-sm">
@@ -155,9 +161,13 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
       </div>
 
       <div className="flex gap-4">
-        <aside className="w-60 shrink-0 space-y-2">
+        <aside className={`w-60 shrink-0 space-y-2 rounded ${dropBack ? "bg-amber-50 outline-dashed outline-2 outline-amber-400" : ""}`}
+          onDragOver={editable ? (e) => { if (e.dataTransfer.types.includes(DRAG_A)) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; setDropBack(true); } } : undefined}
+          onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropBack(false); }}
+          onDrop={editable ? (e) => { setDropBack(false); const id = e.dataTransfer.getData(DRAG_A); if (id) { e.preventDefault(); unschedule(id); } } : undefined}>
           <h2 className="font-semibold">Unscheduled Work Orders ({unplanned.length})</h2>
-          {editable && <p className="text-xs text-slate-500">Drag a card onto a machine row in the Gantt, then choose how many hours to place. The rest stays here. Drag blocks to move them.</p>}
+          {editable && <p className="text-xs text-slate-500">Drag a card onto a machine row in the Gantt, then choose how many hours to place. The rest stays here. Drag blocks to move them, or drag a block back here to unschedule it.</p>}
+          {dropBack && <p className="rounded bg-amber-100 p-2 text-xs font-medium text-amber-900">Drop here to move the job back to Unscheduled Work Orders.</p>}
           <div className="max-h-[70vh] space-y-2 overflow-y-auto pr-1">
             {unplanned.map((w) => (
               <div key={w.id} draggable={editable} onDragStart={(e) => { e.dataTransfer.setData(DRAG_WO, w.id); e.dataTransfer.effectAllowed = "copy"; }}
@@ -206,7 +216,8 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
             <div className="rounded border border-blue-300 bg-blue-50 p-3 text-sm">
               <div className="flex items-center gap-2">
                 <b>{sel.workOrder.code}</b> {sel.workOrder.title ?? sel.workOrder.description}
-                <button onClick={() => setSelA(null)} className="ml-auto text-slate-500">✕</button>
+                {editable && !sel.isRemoved && <button disabled={busy} onClick={() => unschedule(sel.id)} className="ml-auto rounded border border-amber-400 bg-white px-2 py-0.5 text-xs text-amber-800 hover:bg-amber-100" title="Take this job off the plan and put it back in Unscheduled Work Orders">↩ Unschedule</button>}
+                <button onClick={() => setSelA(null)} className={`${editable && !sel.isRemoved ? "" : "ml-auto "}text-slate-500`} title="Close">✕</button>
               </div>
               <p>{machines.find((m) => m.id === sel.machineId)?.name} · {new Date(sel.startTime).toLocaleString("en-GB")} – {new Date(sel.endTime).toLocaleTimeString("en-GB")}
                 {sel.quantity != null && <> · {sel.quantity} pcs</>}</p>
@@ -225,7 +236,7 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
                   <p key={g}><b>Lunch {g}</b> ({g === "A" ? "12:45–13:45" : "13:45–14:45"}, {list.length} people): {list.map((c) => `${c.user.name}${c.machineId ? ` (${machines.find((m) => m.id === c.machineId)?.name})` : c.user.position === "USTA" ? " (setter, all machines)" : " (standby)"}`).join(", ")}</p>
                 );
               })}
-              {dayAbsent.length > 0 && <p className="mt-1 text-red-700"><b>Gelmeyen:</b> {dayAbsent.map((a) => `${a.user.name} (${POSITION_LABELS[a.user.position as Position] ?? a.user.position}, ${a.reason})`).join(", ")}</p>}
+              {dayAbsent.length > 0 && <p className="mt-1 text-red-700"><b>Absent:</b> {dayAbsent.map((a) => `${a.user.name} (${POSITION_LABELS[a.user.position as Position] ?? a.user.position}, ${a.reason})`).join(", ")}</p>}
             </div>
             {conflicts.length > 0 ? (
               <div className="rounded border border-red-300 bg-red-50 p-3">
@@ -264,7 +275,7 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
                         {WORK_ORDER_STATUSES.filter((st) => st !== "PENDING").map((st) => <option key={st} value={st}>{WORK_ORDER_STATUS_LABELS[st]}</option>)}
                       </select>
                     )}
-                    {editable && !a.isRemoved && <button onClick={() => call(`/api/schedules/${s.id}/assignments/${a.id}`, "DELETE")} className="text-red-600" title="Remove">✖ Remove</button>}
+                    {editable && !a.isRemoved && <button disabled={busy} onClick={() => unschedule(a.id)} className="text-amber-700" title="Take this job off the plan and put it back in Unscheduled Work Orders">↩ Unschedule</button>}
                     {editable && a.isRemoved && <button onClick={() => call(`/api/schedules/${s.id}/assignments/${a.id}`, "PUT", { isRemoved: false })} className="text-blue-600">Undo</button>}
                   </span>
                 </li>

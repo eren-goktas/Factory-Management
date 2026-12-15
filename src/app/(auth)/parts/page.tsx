@@ -6,6 +6,7 @@ import PartForm, { emptyPart, type PartFormValue } from "@/components/PartForm";
 import FeasibilityCard, { type Feasibility } from "@/components/FeasibilityCard";
 import { COMPLEXITY_LABELS, PRIORITIES, PRIORITY_LABELS, WORK_ORDER_STATUS_LABELS, type Complexity, type WorkOrderStatus } from "@/lib/roles-and-statuses";
 import { dateInputToMidnight, formatDate } from "@/lib/date-format";
+import { DateInput } from "@/components/DateInput";
 
 type Op = { id: string; seq: number; name: string; machineCategory: string; cycleSeconds: number; setupMinutes: number };
 type OpenWO = { id: string; code: string; orderNo: string | null; quantity: number | null; producedQty: number; scrapQty: number; status: string; dueDate: string | null; operationSeq: number | null };
@@ -157,7 +158,7 @@ export default function PartsPage() {
                     <label className="flex flex-col">Priority
                       <select name="priority" defaultValue="MEDIUM" className="rounded border px-1">{PRIORITIES.map((x) => <option key={x} value={x}>{PRIORITY_LABELS[x]}</option>)}</select>
                     </label>
-                    <label className="flex flex-col">Due<input name="dueDate" type="date" required className="rounded border px-1" /></label>
+                    <label className="flex flex-col">Due<DateInput name="dueDate" required label="Due" /></label>
                     <button type="button" disabled={busy === p.id} onClick={(e) => check(p, e.currentTarget.form!)} className="rounded border border-blue-600 px-2 py-1 text-blue-700 disabled:opacity-50">
                       {busy === p.id ? "Checking…" : "Check"}
                     </button>

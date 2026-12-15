@@ -123,7 +123,7 @@ const staff = (await planner("/api/staff")).json;
 const yusuf = staff.find((s) => s.email === "yusuf@factory.com");
 check("Staff are listed with positions (setter, operator, apprentice)", ["USTA", "OPERATOR", "CIRAK"].every((p) => staff.some((s) => s.position === p)));
 const absDay = new Date(+nextMon + 7 * 24 * 3600_000 + 2 * 24 * 3600_000).toISOString();
-const abs = await planner("/api/absences", "POST", { userId: yusuf.id, date: absDay, reason: "Test izni" });
+const abs = await planner("/api/absences", "POST", { userId: yusuf.id, date: absDay, reason: "Test leave" });
 check("Leave is saved; same day cannot be saved twice", abs.status === 201 && (await planner("/api/absences", "POST", { userId: yusuf.id, date: absDay })).status === 409);
 const weekAfter = new Date(+nextMon + 7 * 24 * 3600_000);
 const plan2 = (await planner("/api/schedules", "POST", { weekStart: `${weekAfter.getFullYear()}-${pad(weekAfter.getMonth() + 1)}-${pad(weekAfter.getDate())}` })).json;

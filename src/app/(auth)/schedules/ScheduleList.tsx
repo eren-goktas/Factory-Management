@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import StatusBadge from "@/components/StatusBadge";
+import { DateInput } from "@/components/DateInput";
 
 type S = { id: string; weekStart: string; status: string; creator: { name: string }; _count: { assignments: number } };
 
@@ -28,7 +29,7 @@ export default function ScheduleList() {
       {role === "SUPERVISOR" && <p className="text-sm text-slate-600">Only the published (active) schedule is shown. You can update job progress from the schedule screen.</p>}
       {(role === "PLANNER" || role === "ADMIN") && (
         <form onSubmit={create} className="flex items-end gap-2">
-          <label className="text-sm">Week start<input type="date" required value={week} onChange={(e) => setWeek(e.target.value)} className="ml-2 rounded border px-2 py-1" /></label>
+          <label className="text-sm">Week start <DateInput required label="Week start" value={week} onChange={setWeek} /></label>
           <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={copy} onChange={(e) => setCopy(e.target.checked)} />Create revision from active schedule</label>
           <button className="rounded bg-blue-600 px-3 py-1.5 text-sm text-white">New Schedule</button>
           {msg && <span className="text-sm text-slate-600">{msg}</span>}

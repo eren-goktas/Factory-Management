@@ -6,6 +6,7 @@ import { MAINTENANCE_ROLES, type Role } from "@/lib/roles-and-statuses";
 import { formatDateTime as fmt, fromLocalInput } from "@/lib/date-format";
 import { creditLine, IMAGE_CREDITS, machinePhoto } from "@/lib/images";
 import AddMachineForm from "@/components/AddMachineForm";
+import { DateTimeInput } from "@/components/DateInput";
 
 type Period = { id: string; startTime: string; endTime: string; description: string; type: string; workOrderId: string | null };
 type Machine = {
@@ -101,8 +102,8 @@ export default function MachinesPage() {
               {machines.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
           </label>
-          <label className="flex flex-col">Start<input required type="datetime-local" value={f.startTime} onChange={(e) => setF({ ...f, startTime: e.target.value })} className="rounded border px-2 py-1" /></label>
-          <label className="flex flex-col">End<input required type="datetime-local" value={f.endTime} onChange={(e) => setF({ ...f, endTime: e.target.value })} className="rounded border px-2 py-1" /></label>
+          <label className="flex flex-col">Start<DateTimeInput required label="Start" value={f.startTime} onChange={(v) => setF((p) => ({ ...p, startTime: v }))} /></label>
+          <label className="flex flex-col">End<DateTimeInput required label="End" value={f.endTime} onChange={(v) => setF((p) => ({ ...p, endTime: v }))} /></label>
           <label className="flex flex-col">Type
             <select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} className="rounded border px-2 py-1">
               <option value="PLANNED">Planned maintenance</option><option value="BREAKDOWN">Breakdown</option>

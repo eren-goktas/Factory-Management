@@ -25,7 +25,8 @@ const SPAN = WORKDAY_END_MIN - WORKDAY_START_MIN;
 const WIDTH = SPAN * PX_PER_MIN;
 const HOURS = Array.from({ length: SPAN / 60 + 1 }, (_, i) => WORKDAY_START_MIN + i * 60);
 export const DRAG_WO = "application/x-work-order";
-const DRAG_A = "application/x-assignment";
+/** Drag data for an assignment block (moved on the Gantt, or dropped back on the unscheduled list). */
+export const DRAG_A = "application/x-assignment";
 
 const firstName = (n: string) => n.split(" ")[0];
 
