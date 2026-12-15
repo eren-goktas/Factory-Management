@@ -15,10 +15,10 @@ export default function DurationInput({ value, onChange, label, maxHours, autoFo
       <legend className="text-xs">{label}</legend>
       <div className="flex items-center gap-1">
         <input aria-label={`${label}: hours`} type="number" min={0} max={maxHours != null ? Math.floor(maxHours) : undefined} step={1} value={h} autoFocus={autoFocus}
-          onChange={(e) => set(Number(e.target.value), m)} className="w-16 rounded border px-2 py-1" />
+          onChange={(e) => set(Number(e.target.value), m)} className="w-16 min-w-0 flex-1 rounded border px-2 py-1" />
         <span className="text-xs text-slate-500">h</span>
         <input aria-label={`${label}: minutes`} type="number" min={0} max={59} step={1} value={m}
-          onChange={(e) => set(h, Math.min(59, Number(e.target.value)))} className="w-16 rounded border px-2 py-1" />
+          onChange={(e) => set(h, Math.min(59, Number(e.target.value)))} className="w-16 min-w-0 flex-1 rounded border px-2 py-1" />
         <span className="text-xs text-slate-500">min</span>
       </div>
     </fieldset>
