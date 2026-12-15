@@ -5,6 +5,8 @@ import { isEditableSchedule } from "@/lib/roles-and-statuses";
 import { estimateDurationMs, loadVisibleSchedule, pickOperators, validateAssignmentInput } from "@/lib/schedule-service";
 import { formatHours, HOUR_MS } from "@/lib/date-format";
 import { neededHours, piecesForPart, placedMs } from "@/lib/job-split";
+import { approvedCoverage, roundedNow } from "@/lib/auto-plan-service";
+import { dayStart } from "@/lib/shift-calendar";
 
 type P = { params: { id: string } };
 
@@ -31,7 +33,8 @@ export async function POST(req: Request, { params }: P) {
   if (!wo) return jsonError("Work order not found");
   if (wo.status === "COMPLETED") return jsonError("A completed work order cannot be scheduled", 409);
   // A long job can be placed in parts; it is "fully scheduled" once its hours are all placed
-  const leftMs = neededHours(wo) * HOUR_MS - placedMs(parts);
+  const covered = (await approvedCoverage(dayStart(+s.weekStart), roundedNow(), wo.id)).get(wo.id);
+  const leftMs = neededHours(wo, covered) * HOUR_MS - placedMs(parts);
   if (parts.length && leftMs < 3 * 60_000) return jsonError(`${wo.code} is already fully scheduled in this schedule`, 409);
   const machine = await prisma.machine.findUnique({ where: { id: b.machineId } });
   if (!machine) return jsonError("Machine not found");
@@ -56,7 +59,7 @@ export async function POST(req: Request, { params }: P) {
   } else operatorIds = await pickOperators(prisma, s.id, machine, start, end);
 
   const piecesLeft = wo.quantity == null ? null
-    : Math.max(0, wo.quantity - (wo.producedQty - wo.scrapQty) - parts.reduce((n, p) => n + (p.quantity ?? 0), 0));
+    : Math.max(0, wo.quantity - (wo.producedQty - wo.scrapQty) - (covered?.quantity ?? 0) - parts.reduce((n, p) => n + (p.quantity ?? 0), 0));
   const a = await prisma.assignment.create({
     data: {
       scheduleId: s.id, workOrderId: wo.id, machineId: b.machineId, startTime: start, endTime: end, isNew: true,
