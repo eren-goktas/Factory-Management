@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { hoursLeft, neededHours, piecesForPart } from "@/lib/job-split";
+import { hoursLeft, hoursLeftFor, neededHours, piecesForPart } from "@/lib/job-split";
 import { fitInShift, withinShift } from "@/lib/shift-calendar";
 import { hoursUntilShiftEnd } from "@/components/PlaceJobDialog";
 
@@ -36,5 +36,15 @@ describe("work and maintenance end at 19:00", () => {
 describe("hours a job still needs", () => {
   it("only pieces not produced yet count", () => expect(neededHours({ durationHours: 10, quantity: 100, producedQty: 60, scrapQty: 0 })).toBe(4));
   it("scrapped pieces must be made again", () => expect(neededHours({ durationHours: 10, quantity: 100, producedQty: 60, scrapQty: 10 })).toBe(5));
+  it("pieces the approved week still makes are not needed again", () => expect(neededHours({ durationHours: 26.4, quantity: 3000, producedQty: 0, scrapQty: 0 }, { quantity: 560, minutes: 270 })).toBeCloseTo(21.472, 3));
+  it("hour-based jobs subtract the approved minutes", () => expect(neededHours({ durationHours: 10, quantity: null, producedQty: 0, scrapQty: 0 }, { quantity: 0, minutes: 240 })).toBe(6));
   it("jobs without a piece count need their full duration", () => expect(neededHours({ durationHours: 3, quantity: null, producedQty: 0, scrapQty: 0 })).toBe(3));
+});
+
+describe("unscheduled hours of a piece-counted job", () => {
+  const wo = { durationHours: 26.4, quantity: 3000, producedQty: 0, scrapQty: 0 };
+  const part = (h: number, quantity: number) => ({ startTime: new Date(0), endTime: new Date(h * 3600_000), quantity });
+  it("is done when the parts cover every piece, even if a faster machine needs fewer hours", () =>
+    expect(hoursLeftFor(wo, [part(10, 1300), part(10, 1140)], { quantity: 560, minutes: 270 })).toBe(0));
+  it("otherwise counts the hours still missing", () => expect(hoursLeftFor(wo, [part(10, 1000)])).toBeCloseTo(16.4, 1));
 });

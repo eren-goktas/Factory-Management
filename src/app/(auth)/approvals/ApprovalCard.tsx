@@ -11,7 +11,21 @@ const fmt = (s: string | null) => (s ? new Date(s).toLocaleString("en-GB", { tim
 export interface CardItem {
   id: string; code: string; title: string; description: string; priority: string; type: string; machine: string;
   plannedStart: string | null; plannedEnd: string | null; aiScore: number | null; aiReason: string | null;
-  suggestedId: string | null; suggestedName: string; workerName: string | null; requiredSkills: string; stepCount: number;
+  suggestedId: string | null; suggestedName: string; workerId: string | null; workerName: string | null; requiredSkills: string; stepCount: number;
+  /** Current score of each available technician (same rules as the AI). Missing = on leave or inactive in this period. */
+  scores: Record<string, { score: number; reasons: string[] }>;
+}
+
+/** One technician's score and its reasons, for side-by-side comparison. */
+function ScoreBox({ title, name, s, tone }: { title: string; name: string; s: { score: number; reasons: string[] } | undefined; tone: string }) {
+  return (
+    <div className={`flex-1 rounded p-2 ${tone}`}>
+      <div className="font-medium">{title}</div>
+      <div>{name} · <b>Score: {s ? s.score : "—"}</b></div>
+      {s ? <ul className="mt-1 list-disc pl-4 text-slate-600">{s.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+        : <p className="mt-1 text-red-700">Not available in this period (on leave or inactive).</p>}
+    </div>
+  );
 }
 
 export default function ApprovalCard({ mode, item, techs }: { mode: "PLANNER" | "MANAGER"; item: CardItem; techs: { id: string; name: string; skills: string }[] }) {
@@ -19,6 +33,10 @@ export default function ApprovalCard({ mode, item, techs }: { mode: "PLANNER" | 
   const [workerId, setWorkerId] = useState(item.suggestedId ?? "");
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
+  const chosenId = mode === "PLANNER" ? workerId : item.workerId ?? "";
+  const ai = item.suggestedId ? item.scores[item.suggestedId] : undefined;
+  const chosen = chosenId ? item.scores[chosenId] : undefined;
+  const diff = ai && chosen ? chosen.score - ai.score : null;
   const [err, setErr] = useState("");
 
   async function act(approve: boolean) {
@@ -41,14 +59,29 @@ export default function ApprovalCard({ mode, item, techs }: { mode: "PLANNER" | 
       </div>
       <p className="text-sm text-slate-700">{item.description}</p>
       <div className="text-xs text-slate-600">Plan: {fmt(item.plannedStart)} → {fmt(item.plannedEnd)} · Required skill: {item.requiredSkills || "—"}</div>
-      <div className="rounded bg-blue-50 p-2 text-xs">
-        <div><b>AI suggestion:</b> {item.suggestedName} · <b>Score:</b> {item.aiScore ?? "—"}</div>
-        {item.aiReason && <div className="mt-1 text-slate-600">Reason: {item.aiReason}</div>}
-      </div>
+      {chosenId && chosenId !== item.suggestedId ? (
+        <div className="space-y-1 text-xs">
+          <div className="flex gap-2">
+            <ScoreBox title="AI suggestion" name={item.suggestedName} s={ai} tone="bg-blue-50" />
+            <ScoreBox title={mode === "PLANNER" ? "Your choice" : "Planner's choice"} name={techs.find((t) => t.id === chosenId)?.name ?? "—"} s={chosen} tone="bg-amber-50" />
+          </div>
+          {diff != null && (
+            <p className={`font-medium ${diff > 0 ? "text-emerald-700" : diff < 0 ? "text-red-700" : "text-slate-700"}`}>
+              {diff > 0 ? `Your choice scores ${diff} points higher than the AI suggestion.` : diff < 0 ? `The AI suggestion scores ${-diff} points higher.` : "Both score the same."}
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="rounded bg-blue-50 p-2 text-xs">
+          <div><b>AI suggestion:</b> {item.suggestedName} · <b>Score:</b> {ai?.score ?? item.aiScore ?? "—"}</div>
+          {ai ? <ul className="mt-1 list-disc pl-4 text-slate-600">{ai.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+            : item.aiReason && <div className="mt-1 text-slate-600">Reason: {item.aiReason}</div>}
+        </div>
+      )}
       {mode === "PLANNER" ? (
         <label className="block text-sm">Technician
           <select className="mt-1 w-full rounded border p-1.5 text-sm" value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
-            {techs.map((t) => <option key={t.id} value={t.id}>{t.name}{t.id === item.suggestedId ? " (AI suggestion)" : ""} — {t.skills}</option>)}
+            {techs.map((t) => <option key={t.id} value={t.id}>{t.name}{t.id === item.suggestedId ? " (AI suggestion)" : ""} — score {item.scores[t.id]?.score ?? "n/a"} — {t.skills}</option>)}
           </select>
         </label>
       ) : (

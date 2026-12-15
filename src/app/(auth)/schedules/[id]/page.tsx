@@ -11,12 +11,12 @@ import type { PlanWarning } from "@/lib/planning-engine";
 import { canReportProduction, isEditableSchedule, PLANNING_HORIZON_DAYS, PROGRESS_ROLES, WORK_ORDER_STATUSES, WORK_ORDER_STATUS_LABELS, POSITION_LABELS, type Position, type Role } from "@/lib/roles-and-statuses";
 import { addDays, dayStart, isWorkday } from "@/lib/shift-calendar";
 import { formatDate, formatHours } from "@/lib/date-format";
-import { hoursLeft, neededHours } from "@/lib/job-split";
+import { hoursLeftFor } from "@/lib/job-split";
 import PlaceJobDialog, { type PlaceRequest, type StaffOption } from "@/components/PlaceJobDialog";
 
 type WO = { id: string; code: string; title: string | null; description: string; durationHours: number; status: string; type: string; machineCategory: string | null; dueDate: string | null; quantity: number | null; producedQty: number; scrapQty: number; priority: string };
 type A = GanttAssignment & { workOrderId: string; isNew: boolean; isModified: boolean; lastApprovedStartTime: string | null; lastApprovedEndTime: string | null; lastApprovedMachineId: string | null; workOrder: GanttAssignment["workOrder"] & WO };
-type Sched = { id: string; weekStart: string; status: string; notes: string | null; assignments: A[] };
+type Sched = { id: string; weekStart: string; status: string; notes: string | null; assignments: A[]; covered?: Record<string, { quantity: number; minutes: number }> };
 type Absence = { id: string; date: string; reason: string; user: { id: string; name: string; position: string } };
 type CrewRow = GanttCrew & { user: { id: string; name: string; position: string } };
 
@@ -85,7 +85,8 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
   const conflictIds = useMemo(() => new Set(conflicts.flatMap((c) => c.assignmentIds)), [conflicts]);
   const active = s?.assignments.filter((a) => !a.isRemoved) ?? [];
   // A job stays here until all its hours are placed: long jobs can be split over machines, people and days
-  const leftOf = (w: WO) => hoursLeft(neededHours(w), active.filter((a) => a.workOrderId === w.id));
+  // Work the approved plan still does before this week does not count as unscheduled here
+  const leftOf = (w: WO) => hoursLeftFor(w, active.filter((a) => a.workOrderId === w.id), s?.covered?.[w.id]);
   const unplanned = wos.filter((w) => w.type === "PRODUCTION" && w.status !== "COMPLETED" && leftOf(w) > 0);
   const weekStart = s ? dayStart(+new Date(s.weekStart)) : 0;
   const day0 = addDays(weekStart, day ?? 0);

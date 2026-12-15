@@ -25,8 +25,30 @@ export function piecesForPart(piecesLeft: number, partMs: number, leftMs: number
   return Math.min(piecesLeft, Math.max(1, Math.round((piecesLeft * partMs) / leftMs)));
 }
 
-/** Hours the job still needs: for piece-counted jobs only the pieces not produced yet count. */
-export function neededHours(wo: { durationHours: number; quantity: number | null; producedQty: number; scrapQty: number }): number {
-  if (!wo.quantity) return wo.durationHours;
-  return (wo.durationHours * Math.max(0, wo.quantity - (wo.producedQty - wo.scrapQty))) / wo.quantity;
+/**
+ * Hours still to place for a work order in a schedule. Piece-counted jobs are done once the placed parts cover
+ * every piece still needed: Auto-Plan times each part with the real machine efficiency, so hours alone can differ.
+ */
+export function hoursLeftFor(
+  wo: { durationHours: number; quantity: number | null; producedQty: number; scrapQty: number },
+  parts: Placed[],
+  covered?: { quantity: number; minutes: number } | null,
+): number {
+  if (wo.quantity) {
+    const piecesNeeded = wo.quantity - (wo.producedQty - wo.scrapQty) - (covered?.quantity ?? 0);
+    if (parts.reduce((n, p) => n + (p.quantity ?? 0), 0) >= piecesNeeded) return 0;
+  }
+  return hoursLeft(neededHours(wo, covered), parts);
+}
+
+/**
+ * Hours the job still needs: for piece-counted jobs only the pieces not produced yet count.
+ * `covered` is what the active approved plan still does before this schedule's week (see approvedCoverage).
+ */
+export function neededHours(
+  wo: { durationHours: number; quantity: number | null; producedQty: number; scrapQty: number },
+  covered?: { quantity: number; minutes: number } | null,
+): number {
+  if (!wo.quantity) return Math.max(0, wo.durationHours - (covered?.minutes ?? 0) / 60);
+  return (wo.durationHours * Math.max(0, wo.quantity - (wo.producedQty - wo.scrapQty) - (covered?.quantity ?? 0))) / wo.quantity;
 }

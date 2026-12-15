@@ -18,7 +18,7 @@ export const AUTO_PLAN_DAYS = 14;
 export async function loadPlanInput(startDay: number, days: number, now: number): Promise<PlanInput> {
   const horizonEnd = addDays(startDay, days);
 
-  const [machines, workers, absences, blocked, workOrders] = await Promise.all([
+  const [machines, workers, absences, blocked, workOrders, covered] = await Promise.all([
     prisma.machine.findMany({ orderBy: { name: "asc" } }),
     prisma.user.findMany({ where: { position: { in: ["USTA", "OPERATOR", "CIRAK"] }, isActive: true }, orderBy: { name: "asc" } }),
     prisma.absence.findMany({ where: { date: { gte: new Date(startDay), lt: new Date(horizonEnd) } } }),
@@ -27,17 +27,21 @@ export async function loadPlanInput(startDay: number, days: number, now: number)
       where: { type: "PRODUCTION", status: { not: "COMPLETED" }, approvalStatus: { not: "REJECTED" } },
       include: { part: { select: { barDiameter: true } } },
     }),
+    approvedCoverage(startDay, now),
   ]);
 
   const jobs = workOrders
-    .filter((w) => !finishesBeforeDraft(w, startDay, now))
-    .map((w) => ({
-      id: w.id, code: w.code, priority: w.priority, dueDate: w.dueDate ? +w.dueDate : null, category: w.machineCategory,
-      barDiameter: w.part?.barDiameter ?? null, partId: w.partId,
-      remainingQty: w.quantity != null && w.cycleSeconds ? Math.max(0, w.quantity - (w.producedQty - w.scrapQty)) : null,
-      cycleSeconds: w.cycleSeconds, setupMinutes: w.producedQty > 0 ? 0 : w.setupMinutes ?? 0,
-      durationMinutes: w.durationHours * 60, predecessorId: w.predecessorId,
-    }))
+    .map((w) => {
+      const ahead = covered.get(w.id) ?? NO_COVER;
+      const qty = w.quantity != null && w.cycleSeconds ? Math.max(0, w.quantity - (w.producedQty - w.scrapQty) - ahead.quantity) : null;
+      return {
+        id: w.id, code: w.code, priority: w.priority, dueDate: w.dueDate ? +w.dueDate : null, category: w.machineCategory,
+        barDiameter: w.part?.barDiameter ?? null, partId: w.partId,
+        remainingQty: qty,
+        cycleSeconds: w.cycleSeconds, setupMinutes: w.producedQty > 0 ? 0 : w.setupMinutes ?? 0,
+        durationMinutes: Math.max(0, w.durationHours * 60 - ahead.minutes), predecessorId: w.predecessorId,
+      };
+    })
     .filter((j) => (j.remainingQty == null ? j.durationMinutes > 0 : j.remainingQty > 0));
 
   return {
@@ -51,11 +55,36 @@ export async function loadPlanInput(startDay: number, days: number, now: number)
 }
 
 /**
- * Onaylı planda bu çizelge başlamadan bitecek işler yeniden planlanmaz. Bitişi geçmişte kalan ama
- * tamamlanmamış işler ise (üretim girilmemiş, gecikmiş) bitmiş sayılmaz ve yeniden planlanır.
+ * What the active approved plan still produces for one job between now and the draft's first day.
+ * A draft for a later week plans only the rest: a long job that the approved week covers in part
+ * (for example 560 of 3000 pieces) keeps its remaining pieces. Work in the past is not counted:
+ * if it was not reported as produced, it is planned again.
  */
-export function finishesBeforeDraft(w: { status: string; plannedEnd: Date | null }, startDay: number, now: number) {
-  return w.status === "SCHEDULED" && w.plannedEnd != null && +w.plannedEnd <= startDay && +w.plannedEnd > now;
+export type Coverage = { quantity: number; minutes: number };
+const NO_COVER: Coverage = { quantity: 0, minutes: 0 };
+
+/** coveredAhead for every work order the active approved plan still works on before `startDay` (empty for the current week). */
+export async function approvedCoverage(startDay: number, now: number, workOrderId?: string): Promise<Map<string, Coverage>> {
+  if (startDay <= now) return new Map();
+  const chunks = await prisma.assignment.findMany({
+    where: { isRemoved: false, schedule: { status: "APPROVED" }, endTime: { gt: new Date(now) }, startTime: { lt: new Date(startDay) }, ...(workOrderId ? { workOrderId } : {}) },
+    select: { workOrderId: true, startTime: true, endTime: true, setupMinutes: true, quantity: true },
+  });
+  const ids = Array.from(new Set(chunks.map((c) => c.workOrderId)));
+  return new Map(ids.map((id) => [id, coveredAhead(chunks.filter((c) => c.workOrderId === id), now, startDay)]));
+}
+
+export function coveredAhead(chunks: { startTime: Date; endTime: Date; setupMinutes: number; quantity: number | null }[], now: number, startDay: number): Coverage {
+  let quantity = 0, minutes = 0;
+  for (const c of chunks) {
+    const s = +c.startTime, e = Math.min(+c.endTime, startDay);
+    const from = Math.max(s, now);
+    if (e <= from || e <= s) continue;
+    const share = (e - from) / (+c.endTime - s);
+    quantity += Math.round((c.quantity ?? 0) * share);
+    minutes += Math.max(0, (e - from) / MINUTE_MS - (from === s ? c.setupMinutes : 0));
+  }
+  return { quantity, minutes };
 }
 
 /** Şimdiki zaman, 15 dakikaya yukarı yuvarlanmış (geçmiş saatlere iş konmaz). */
