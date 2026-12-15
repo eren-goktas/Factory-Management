@@ -18,4 +18,4 @@ Each member documents two use cases they own. Faculty numbers are on the first p
 All figures are in [diagrams/](diagrams/) as SVG: `team_*` (C4 L1/L2, deployment, use cases, domain model), `UC-xx_class` / `UC-xx_sequence`, and `<Member>_c4_l3`.
 
 ## Evidence
-[unit_tests.txt](evidence/unit_tests.txt) (68 passed) · [acceptance_run.txt](evidence/acceptance_run.txt) (74 passed). Re-run with `npm test` and `node scripts/acceptance.mjs`.
+[unit_tests.txt](evidence/unit_tests.txt) (118 passed) · [acceptance_run.txt](evidence/acceptance_run.txt) (74 passed). Re-run with `npm test` and `node scripts/acceptance.mjs`.
