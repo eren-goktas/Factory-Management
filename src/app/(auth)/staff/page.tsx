@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { ABSENCE_ROLES, POSITION_LABELS, STAFF_MANAGER_ROLES, type Position, type Role } from "@/lib/roles-and-statuses";
 import { dateInputToMidnight, formatDate } from "@/lib/date-format";
 import AddStaffForm from "@/components/AddStaffForm";
+import { DateInput } from "@/components/DateInput";
 
 type Person = { id: string; name: string; email: string; position: string; skills: string; lunchGroup: string; isActive: boolean; absences: { id: string; date: string; reason: string }[] };
 
@@ -22,13 +23,14 @@ export default function StaffPage() {
 
   async function addAbsence(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+    const form = e.currentTarget; // React clears e.currentTarget after the await below
+    const fd = new FormData(form);
     const r = await fetch("/api/absences", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ userId: fd.get("userId"), date: dateInputToMidnight(String(fd.get("date"))).toISOString(), reason: fd.get("reason") || "Leave" }),
     });
     setMsg(r.ok ? "Leave saved. Run \"Auto-Plan\" on the affected schedule to rebuild the crew." : (await r.json()).error);
-    if (r.ok) e.currentTarget.reset();
+    if (r.ok) form.reset();
     load();
   }
 
@@ -81,7 +83,7 @@ export default function StaffPage() {
               {active.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </label>
-          <label className="flex flex-col">Day<input name="date" type="date" required className="rounded border px-2 py-1" /></label>
+          <label className="flex flex-col">Day<DateInput name="date" required label="Day" /></label>
           <label className="flex flex-col">Reason<input name="reason" placeholder="Annual leave, sick..." className="rounded border px-2 py-1" /></label>
           <button className="rounded bg-blue-600 px-3 py-1.5 text-white">Add Leave</button>
         </form>

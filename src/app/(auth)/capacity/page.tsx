@@ -4,6 +4,7 @@ import Link from "next/link";
 import FeasibilityCard, { type Feasibility } from "@/components/FeasibilityCard";
 import { PRIORITIES, PRIORITY_LABELS } from "@/lib/roles-and-statuses";
 import { dateInputToMidnight, formatDate, formatHours } from "@/lib/date-format";
+import { DateInput } from "@/components/DateInput";
 
 type Cell = { category: string; week: number; weekStart: number; capacityHours: number; demandHours: number; load: number };
 type Heat = { weeks: number[]; categories: string[]; cells: Cell[] };
@@ -66,7 +67,7 @@ export default function CapacityPage() {
           <label className="flex flex-col">Priority
             <select name="priority" defaultValue="MEDIUM" className="rounded border px-2 py-1">{PRIORITIES.map((x) => <option key={x} value={x}>{PRIORITY_LABELS[x]}</option>)}</select>
           </label>
-          <label className="flex flex-col">Due date<input name="dueDate" type="date" required className="rounded border px-2 py-1" /></label>
+          <label className="flex flex-col">Due date<DateInput name="dueDate" required label="Due date" /></label>
           <button disabled={busy} className="rounded bg-blue-600 px-3 py-1.5 text-white disabled:opacity-50">{busy ? "Planning…" : "Check order"}</button>
           <Link href="/parts" className="text-xs text-blue-700 underline">Open the order on the Parts page →</Link>
         </form>

@@ -7,6 +7,7 @@ import DurationInput from "@/components/DurationInput";
 import ExportButtons from "@/components/ExportButtons";
 import PartPhoto from "@/components/PartPhoto";
 import TaskProgressBar from "@/components/TaskProgressBar";
+import { DateInput } from "@/components/DateInput";
 
 type WO = {
   id: string; code: string; description: string; durationHours: number; status: string; priority: string; type: string;
@@ -68,7 +69,7 @@ export default function WorkOrdersPage() {
         <label className="col-span-1 flex flex-col md:col-span-3">Product / description<input required placeholder="e.g. Shaft A" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} className="rounded border px-2 py-1" /></label>
         <DurationInput label="Duration" value={Number(f.durationHours) || 0} onChange={(h) => setF({ ...f, durationHours: String(h) })} />
         <label className="flex flex-col">Quantity<input type="number" min={1} step={1} value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} className="rounded border px-2 py-1" /></label>
-        <label className="flex flex-col">Due date<input type="date" value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value })} className="rounded border px-2 py-1" /></label>
+        <label className="flex flex-col">Due date<DateInput label="Due date" value={f.dueDate} onChange={(v) => setF((p) => ({ ...p, dueDate: v }))} /></label>
         <label className="flex flex-col">Priority
           <select value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })} className="rounded border px-2 py-1">
             {Object.entries(PRIORITY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
