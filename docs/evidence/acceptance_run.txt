@@ -31,7 +31,7 @@ PASS  Order opens sequenced work orders per routing (op10 → op20)
 PASS  Apprentice/operator cannot open orders
 PASS  Staff are listed with positions (setter, operator, apprentice)
 PASS  Leave is saved; same day cannot be saved twice
-PASS  Auto-planning fills the draft  — 36 assignments, 24 warnings
+PASS  Auto-planning fills the draft  — 66 assignments, 41 warnings
 PASS  Every auto-planned chunk is within 08:00–19:00 and staffed
 PASS  No work is given to an absent employee that day
 PASS  Auto-plan has no conflicts
@@ -67,7 +67,7 @@ PASS  Part with orders cannot be deleted
 PASS  New part without orders can be deleted
 PASS  UC-10: planner adds an operator
 PASS  UC-10: duplicate email is rejected
-PASS  UC-10: employee with history is deactivated  — {"mode":"deactivated","affected":9}
+PASS  UC-10: employee with history is deactivated  — {"mode":"deactivated","affected":14}
 PASS  UC-10: deactivated employee's session is rejected
 PASS  UC-10: deactivated employee cannot sign in
 PASS  UC-10: new employee without history is deleted
