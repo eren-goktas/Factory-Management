@@ -3,7 +3,7 @@ import { prisma } from "@/lib/database";
 import { requireUser, jsonError } from "@/lib/api-guard";
 import { isEditableSchedule } from "@/lib/roles-and-statuses";
 import { estimateDurationMs, loadVisibleSchedule, pickOperators, validateAssignmentInput } from "@/lib/schedule-service";
-import { HOUR_MS } from "@/lib/date-format";
+import { formatHours, HOUR_MS } from "@/lib/date-format";
 import { neededHours, piecesForPart, placedMs } from "@/lib/job-split";
 
 type P = { params: { id: string } };
@@ -40,7 +40,7 @@ export async function POST(req: Request, { params }: P) {
   if (b.hours != null) {
     const ms = Number(b.hours) * HOUR_MS;
     if (!(ms > 0)) return jsonError("Hours must be more than 0");
-    if (ms > leftMs + 60_000) return jsonError(`Only ${Math.round((leftMs / HOUR_MS) * 10) / 10} h of ${wo.code} are left to schedule`);
+    if (ms > leftMs + 60_000) return jsonError(`Only ${formatHours(leftMs / HOUR_MS)} of ${wo.code} are left to schedule`);
     end = new Date(+start + ms);
   } else end = b.endTime ? new Date(b.endTime) : new Date(+start + (parts.length ? leftMs : estimateDurationMs(wo, machine)));
   const invalid = await validateAssignmentInput({ machineId: b.machineId, startTime: start, endTime: end }, s.weekStart);

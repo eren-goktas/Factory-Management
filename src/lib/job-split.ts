@@ -9,10 +9,10 @@ type Placed = { startTime: Date | string; endTime: Date | string; quantity?: num
 /** Total time already placed in the schedule for this work order (ms). */
 export const placedMs = (parts: Placed[]) => parts.reduce((n, a) => n + (+new Date(a.endTime) - +new Date(a.startTime)), 0);
 
-/** Hours still to place, rounded to 0.1 h; 0 when the job is fully scheduled. */
+/** Hours still to place, to the whole minute; 0 when the job is fully scheduled (less than 3 min left). */
 export function hoursLeft(durationHours: number, parts: Placed[]): number {
-  const left = (durationHours * HOUR_MS - placedMs(parts)) / HOUR_MS;
-  return left < 0.05 ? 0 : Math.round(left * 10) / 10;
+  const minutes = Math.round((durationHours * HOUR_MS - placedMs(parts)) / 60_000);
+  return minutes < 3 ? 0 : minutes / 60;
 }
 
 /**

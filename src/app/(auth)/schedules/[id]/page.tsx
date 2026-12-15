@@ -10,7 +10,7 @@ import { CONFLICT_TYPE_LABELS, type Conflict } from "@/lib/schedule-conflicts";
 import type { PlanWarning } from "@/lib/planning-engine";
 import { canReportProduction, isEditableSchedule, PLANNING_HORIZON_DAYS, PROGRESS_ROLES, WORK_ORDER_STATUSES, WORK_ORDER_STATUS_LABELS, POSITION_LABELS, type Position, type Role } from "@/lib/roles-and-statuses";
 import { addDays, dayStart, isWorkday } from "@/lib/shift-calendar";
-import { formatDate } from "@/lib/date-format";
+import { formatDate, formatHours } from "@/lib/date-format";
 import { hoursLeft, neededHours } from "@/lib/job-split";
 import PlaceJobDialog, { type PlaceRequest, type StaffOption } from "@/components/PlaceJobDialog";
 
@@ -162,7 +162,7 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
             {unplanned.map((w) => (
               <div key={w.id} draggable={editable} onDragStart={(e) => { e.dataTransfer.setData(DRAG_WO, w.id); e.dataTransfer.effectAllowed = "copy"; }}
                 className={`rounded border bg-white p-2 text-sm ${editable ? "cursor-grab hover:border-blue-400" : ""}`}>
-                <b>{w.code}</b> · {leftOf(w) < w.durationHours ? <span className="text-amber-700">{leftOf(w)} h left of {w.durationHours} h</span> : <>{w.durationHours} h</>}{w.machineCategory && <> · <span className="rounded bg-slate-100 px-1">{w.machineCategory}</span></>}
+                <b>{w.code}</b> · {leftOf(w) < w.durationHours ? <span className="text-amber-700">{formatHours(leftOf(w))} left of {formatHours(w.durationHours)}</span> : <>{formatHours(w.durationHours)}</>}{w.machineCategory && <> · <span className="rounded bg-slate-100 px-1">{w.machineCategory}</span></>}
                 <br /><span className="text-slate-500">{w.title ?? w.description}</span>
                 {w.quantity != null && w.producedQty > 0 && <><br /><span className="text-xs text-slate-500">Produced {w.producedQty - w.scrapQty}/{w.quantity}</span></>}
                 {w.dueDate && <><br /><span className="text-xs text-slate-500">Due: {formatDate(w.dueDate)}</span></>}

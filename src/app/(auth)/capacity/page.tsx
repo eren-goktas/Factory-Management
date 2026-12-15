@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import FeasibilityCard, { type Feasibility } from "@/components/FeasibilityCard";
 import { PRIORITIES, PRIORITY_LABELS } from "@/lib/roles-and-statuses";
-import { dateInputToMidnight, formatDate } from "@/lib/date-format";
+import { dateInputToMidnight, formatDate, formatHours } from "@/lib/date-format";
 
 type Cell = { category: string; week: number; weekStart: number; capacityHours: number; demandHours: number; load: number };
 type Heat = { weeks: number[]; categories: string[]; cells: Cell[] };
@@ -86,9 +86,9 @@ export default function CapacityPage() {
                   <td className="p-1 text-left font-medium">{c}</td>
                   {heat.cells.filter((x) => x.category === c).map((x) => (
                     <td key={x.week} className="p-0.5">
-                      <div className={`rounded p-2 ${heatClass(x.load)}`} title={`${x.demandHours} h demand / ${x.capacityHours} h capacity`}>
+                      <div className={`rounded p-2 ${heatClass(x.load)}`} title={`${formatHours(x.demandHours)} demand / ${formatHours(x.capacityHours)} capacity`}>
                         <div className="text-sm font-bold">{Math.round(x.load * 100)}%</div>
-                        <div>{x.demandHours} / {x.capacityHours} h</div>
+                        <div>{formatHours(x.demandHours)} / {formatHours(x.capacityHours)}</div>
                       </div>
                     </td>
                   ))}

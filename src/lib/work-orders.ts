@@ -99,7 +99,7 @@ export function parseWorkOrderCsv(text: string): ImportResult {
     const parsed = workOrderInput.safeParse(emptyToUndefined({
       code: col(cells, "WorkOrderID"),
       description: col(cells, "ProductType"),
-      durationHours: isFinite(minutes) && minutes > 0 ? Math.round((minutes / 60) * 100) / 100 : minutes,
+      durationHours: isFinite(minutes) && minutes > 0 ? Math.round(minutes) / 60 : minutes,
       quantity: col(cells, "Quantity"),
       dueDate: col(cells, "DueDate"),
       priority: PRIORITY_ALIASES[prio] ?? (prio ? "MEDIUM" : ""),

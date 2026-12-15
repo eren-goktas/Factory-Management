@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
+import { formatHours } from "@/lib/date-format";
 import { prisma } from "@/lib/database";
 import TaskSteps from "./TaskSteps";
 import PartPhoto from "@/components/PartPhoto";
@@ -44,7 +45,7 @@ export default async function WorkOrderDetail({ params }: { params: { id: string
         <div><span className="text-slate-500">Required skill:</span> {wo.requiredSkills || "—"}</div>
         <div><span className="text-slate-500">Planned start:</span> {fmt(wo.plannedStart)}</div>
         <div><span className="text-slate-500">Planned end:</span> {fmt(wo.plannedEnd)}</div>
-        <div><span className="text-slate-500">Estimated time:</span> {wo.durationHours} h (steps: {Math.round(totalMin / 60 * 10) / 10} h of work)</div>
+        <div><span className="text-slate-500">Estimated time:</span> {formatHours(wo.durationHours)} (steps: {formatHours(totalMin / 60)} of work)</div>
       </div>
 
       <section className="rounded-lg border bg-white p-4">

@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { MACHINE_CATEGORIES, PRIORITY_LABELS, WORK_ORDER_STATUS_LABELS, WORK_ORDER_TYPE_LABELS, type Priority, type WorkOrderStatus } from "@/lib/roles-and-statuses";
 import { IMPORT_COLUMNS, type ImportRowError } from "@/lib/work-orders";
-import { formatDate } from "@/lib/date-format";
+import { formatDate, formatHours } from "@/lib/date-format";
+import DurationInput from "@/components/DurationInput";
 import ExportButtons from "@/components/ExportButtons";
 import PartPhoto from "@/components/PartPhoto";
 import TaskProgressBar from "@/components/TaskProgressBar";
@@ -65,7 +66,7 @@ export default function WorkOrdersPage() {
       <form onSubmit={create} className="grid grid-cols-2 gap-2 rounded border bg-white p-3 text-sm md:grid-cols-4">
         <label className="flex flex-col">Code<input required placeholder="e.g. WO-1009" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} className="rounded border px-2 py-1" /></label>
         <label className="col-span-1 flex flex-col md:col-span-3">Product / description<input required placeholder="e.g. Shaft A" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} className="rounded border px-2 py-1" /></label>
-        <label className="flex flex-col">Duration (h)<input type="number" min={0.25} step={0.25} required value={f.durationHours} onChange={(e) => setF({ ...f, durationHours: e.target.value })} className="rounded border px-2 py-1" /></label>
+        <DurationInput label="Duration" value={Number(f.durationHours) || 0} onChange={(h) => setF({ ...f, durationHours: String(h) })} />
         <label className="flex flex-col">Quantity<input type="number" min={1} step={1} value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} className="rounded border px-2 py-1" /></label>
         <label className="flex flex-col">Due date<input type="date" value={f.dueDate} onChange={(e) => setF({ ...f, dueDate: e.target.value })} className="rounded border px-2 py-1" /></label>
         <label className="flex flex-col">Priority
@@ -132,7 +133,7 @@ export default function WorkOrdersPage() {
               </div>
             </td>
             <td className="p-2">{WORK_ORDER_TYPE_LABELS[w.type] ?? w.type}</td>
-            <td className="p-2">{w.durationHours} h</td>
+            <td className="p-2">{formatHours(w.durationHours)}</td>
             <td className="p-2">{w.quantity ?? "—"}</td>
             <td className="p-2">{formatDate(w.dueDate)}</td>
             <td className="p-2">{PRIORITY_LABELS[w.priority as Priority] ?? w.priority}</td>

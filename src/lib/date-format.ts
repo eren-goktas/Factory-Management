@@ -49,3 +49,15 @@ export function dateInputToMidnight(s: string) {
 export function toDateInput(d: Date | string) {
   return toLocalInput(d).slice(0, 10);
 }
+
+/** Duration in hours -> "9 h 15 min", "45 min", "3 h" (rounded to the minute; never decimals like 9.3 h). */
+export function formatHours(hours: number | null | undefined): string {
+  if (hours == null || !isFinite(hours)) return "—";
+  const total = Math.round(Math.abs(hours) * 60), sign = hours < 0 && total ? "−" : "";
+  const h = Math.floor(total / 60), m = total % 60;
+  if (!h && !m) return "0 min";
+  return sign + (h && m ? `${h} h ${m} min` : h ? `${h} h` : `${m} min`);
+}
+
+/** Rounds a duration in hours to the whole minute (9.2533 -> 9.25), so it shows as "9 h 15 min". */
+export const roundToMinute = (hours: number) => Math.round(hours * 60) / 60;
