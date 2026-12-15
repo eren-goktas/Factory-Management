@@ -1,5 +1,7 @@
 /** FR-09 rapor hesapları. DB'den bağımsızdır; birim testleri tests/ altında. */
 
+import { roundToMinute } from "@/lib/date-format";
+
 type T = Date | string;
 const ms = (d: T) => new Date(d).getTime();
 const H = 3600_000;
@@ -35,8 +37,8 @@ export function machineUtilization(
     const available = Math.max(0, shiftMs - down);
     return {
       machineId: m.id, name: m.name,
-      plannedHours: Math.round((planned / H) * 10) / 10,
-      availableHours: Math.round((available / H) * 10) / 10,
+      plannedHours: roundToMinute(planned / H),
+      availableHours: roundToMinute(available / H),
       percent: available ? Math.round((planned / available) * 100) : 0,
     };
   });
@@ -81,14 +83,13 @@ export function machineReliability(
   let workdays = 0;
   for (let d = new Date(from); d < to; d = new Date(+d + 24 * 3600_000)) if (d.getDay() !== 0 && d.getDay() !== 6) workdays++;
   const operatingHours = workdays * hoursPerWorkday;
-  const r1 = (x: number) => Math.round(x * 10) / 10;
   return machines.map((m) => {
     const list = breakdowns.filter((b) => b.machineId === m.id && b.endTime > from && b.startTime < to);
     const downtime = list.reduce((s, b) => s + (Math.min(+b.endTime, +to) - Math.max(+b.startTime, +from)) / 3600_000, 0);
     return {
-      machineId: m.id, name: m.name, failures: list.length, downtimeHours: r1(downtime), operatingHours,
-      mtbfHours: list.length ? r1((operatingHours - downtime) / list.length) : null,
-      mttrHours: list.length ? r1(downtime / list.length) : null,
+      machineId: m.id, name: m.name, failures: list.length, downtimeHours: roundToMinute(downtime), operatingHours,
+      mtbfHours: list.length ? roundToMinute((operatingHours - downtime) / list.length) : null,
+      mttrHours: list.length ? roundToMinute(downtime / list.length) : null,
     };
   });
 }

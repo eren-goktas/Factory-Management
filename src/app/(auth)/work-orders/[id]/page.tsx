@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
+import { formatHours } from "@/lib/date-format";
 import { prisma } from "@/lib/database";
 import TaskSteps from "./TaskSteps";
 import PartPhoto from "@/components/PartPhoto";
-import { formatDuration } from "@/lib/date-format";
 import { canUpdateTaskSteps, canViewWorkOrder } from "@/lib/roles-and-statuses";
 
 const fmt = (d: Date | null) => (d ? d.toLocaleString("en-GB", { timeZone: "Europe/Istanbul", dateStyle: "short", timeStyle: "short" }) : "—");
@@ -45,7 +45,7 @@ export default async function WorkOrderDetail({ params }: { params: { id: string
         <div><span className="text-slate-500">Required skill:</span> {wo.requiredSkills || "—"}</div>
         <div><span className="text-slate-500">Planned start:</span> {fmt(wo.plannedStart)}</div>
         <div><span className="text-slate-500">Planned end:</span> {fmt(wo.plannedEnd)}</div>
-        <div><span className="text-slate-500">Estimated time:</span> {formatDuration(wo.durationHours)}{totalMin > 0 && <> (steps: {formatDuration(totalMin / 60)} of work)</>}</div>
+        <div><span className="text-slate-500">Estimated time:</span> {formatHours(wo.durationHours)}{totalMin > 0 && <> (steps: {formatHours(totalMin / 60)} of work)</>}</div>
       </div>
 
       <section className="rounded-lg border bg-white p-4">

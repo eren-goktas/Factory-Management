@@ -27,6 +27,6 @@ describe("kullanıcı mevki alanları", () => {
 describe("sipariş süresi tahmini", () => {
   it("karmaşık parça basit parçadan uzun sürer", () => {
     expect(estimateHours(100, 150, 120)).toBeGreaterThan(estimateHours(100, 30, 30));
-    expect(estimateHours(120, 30, 30)).toBe(Math.round(((30 + 60 / 0.9) / 60) * 10) / 10);
+    expect(estimateHours(120, 30, 30)).toBe(Math.round(30 + 60 / 0.9) / 60); // 97 min, whole minutes
   });
 });

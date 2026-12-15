@@ -4,7 +4,7 @@ import { WORK_ORDER_STATUS_LABELS, WORK_ORDER_STATUSES } from "@/lib/roles-and-s
 import { DELAY_REASON_LABELS, delayedWorkOrders, machineReliability, machineUtilization } from "@/lib/reports";
 import ExportButtons from "@/components/ExportButtons";
 import { getActiveSchedule, maintenanceFor } from "@/lib/schedule-service";
-import { formatDate, formatDateTime as fmt, HOUR_MS } from "@/lib/date-format";
+import { formatDate, formatDateTime as fmt, formatHours, HOUR_MS } from "@/lib/date-format";
 
 export const dynamic = "force-dynamic";
 const DAY = 24 * HOUR_MS;
@@ -76,8 +76,8 @@ export default async function ReportsPage() {
             {util.map((u) => (
               <tr key={u.machineId} className="border-t">
                 <td className="p-1 font-medium">{u.name}</td>
-                <td className="p-1">{u.plannedHours}</td>
-                <td className="p-1">{u.availableHours}</td>
+                <td className="p-1">{formatHours(u.plannedHours)}</td>
+                <td className="p-1">{formatHours(u.availableHours)}</td>
                 <td className="p-1">
                   <div className="flex items-center gap-2">
                     <div className="h-2 flex-1 overflow-hidden rounded bg-slate-100"><div className={`h-full ${u.percent > 100 ? "bg-red-600" : "bg-blue-600"}`} style={{ width: `${Math.min(100, u.percent)}%` }} /></div>
@@ -138,8 +138,8 @@ export default async function ReportsPage() {
           <tbody>
             {reliability.map((x) => (
               <tr key={x.machineId} className={`border-t ${x.failures >= 2 ? "bg-red-50" : ""}`}>
-                <td className="p-1">{x.name}</td><td>{x.failures}</td><td>{x.downtimeHours} h</td>
-                <td>{x.mtbfHours != null ? `${x.mtbfHours} h` : "—"}</td><td>{x.mttrHours != null ? `${x.mttrHours} h` : "—"}</td>
+                <td className="p-1">{x.name}</td><td>{x.failures}</td><td>{formatHours(x.downtimeHours)}</td>
+                <td>{formatHours(x.mtbfHours)}</td><td>{formatHours(x.mttrHours)}</td>
               </tr>
             ))}
           </tbody>

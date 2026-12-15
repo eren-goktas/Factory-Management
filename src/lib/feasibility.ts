@@ -11,6 +11,7 @@ import { autoPlan, type PlanInput, type PlanJob, type PlanResult } from "@/lib/p
 import { loadPlanInput, roundedNow } from "@/lib/auto-plan-service";
 import { addDays, dayStart, isWorkday, MINUTE_MS, WORKDAY_END_MIN, WORKDAY_START_MIN } from "@/lib/shift-calendar";
 import { PLANNING_HORIZON_DAYS } from "@/lib/roles-and-statuses";
+import { formatHours, roundToMinute } from "@/lib/date-format";
 
 export type Verdict = "FEASIBLE" | "RISKY" | "NOT_FEASIBLE";
 
@@ -157,10 +158,10 @@ export async function checkOrder(input: OrderCheckInput): Promise<OrderCheckResu
   const verdict = judge(finishAt, due, { materialOk: material?.enough ?? true, bottleneckLoad: bottleneck?.load ?? 0 });
 
   const reasons: string[] = [];
-  const slackHours = finishAt == null ? null : Math.round(((due - finishAt) / HOUR_MS) * 10) / 10;
+  const slackHours = finishAt == null ? null : roundToMinute((due - finishAt) / HOUR_MS);
   if (finishAt == null) reasons.push(`The order does not fit in the ${PLANNING_HORIZON_DAYS}-day planning horizon with the current load.`);
-  else if (finishAt > due) reasons.push(`Planned finish ${fmt(finishAt)} is ${Math.abs(slackHours!)} h after the due date.`);
-  else reasons.push(`Planned finish ${fmt(finishAt)}, ${slackHours} h before the due date.`);
+  else if (finishAt > due) reasons.push(`Planned finish ${fmt(finishAt)} is ${formatHours(Math.abs(slackHours!))} after the due date.`);
+  else reasons.push(`Planned finish ${fmt(finishAt)}, ${formatHours(slackHours!)} before the due date.`);
   if (finishAt != null && finishAt <= due && due - finishAt < RISK_SLACK_HOURS * HOUR_MS) reasons.push(`Less than ${RISK_SLACK_HOURS} h of slack: any breakdown makes it late.`);
   if (bottleneck) reasons.push(`Bottleneck: ${bottleneck.category} machines are ${Math.round(bottleneck.load * 100)}% loaded until ${fmt(until)}.`);
   if (material && !material.enough) reasons.push(`Material shortage: needs ${material.required} ${material.unit} of ${material.stockCode}, only ${material.available} ${material.unit} free.`);
@@ -175,7 +176,7 @@ export async function checkOrder(input: OrderCheckInput): Promise<OrderCheckResu
   }
 
   const summary = verdict === "FEASIBLE"
-    ? `Can be done: finishes ${fmt(finishAt!)} with ${slackHours} h to spare.`
+    ? `Can be done: finishes ${fmt(finishAt!)} with ${formatHours(slackHours!)} to spare.`
     : verdict === "RISKY"
       ? `Possible but risky: ${reasons.slice(1).join(" ") || reasons[0]}`
       : finishAt == null
@@ -186,7 +187,7 @@ export async function checkOrder(input: OrderCheckInput): Promise<OrderCheckResu
     verdict, summary, reasons, dueDate: due, finishAt, slackHours,
     promiseDate: finishAt == null ? null : promiseDate(finishAt),
     bottleneck, material, overtime,
-    operations: part.operations.map((o) => ({ seq: o.seq, name: o.name, category: o.machineCategory, hours: Math.round(((o.setupMinutes + (input.quantity * o.cycleSeconds) / 60) / 60) * 10) / 10 })),
+    operations: part.operations.map((o) => ({ seq: o.seq, name: o.name, category: o.machineCategory, hours: roundToMinute((o.setupMinutes + (input.quantity * o.cycleSeconds) / 60) / 60) })),
   };
 }
 
@@ -236,8 +237,7 @@ export async function capacityHeatmap(weeks = 4): Promise<{ weeks: number[]; cat
         const hours = remaining != null ? ((remaining * j.cycleSeconds!) / 60 + (j.producedQty > 0 ? 0 : j.setupMinutes ?? 0)) / 60 : j.durationHours;
         return sum + hours;
       }, 0);
-      const r1 = (x: number) => Math.round(x * 10) / 10;
-      cells.push({ category, week: w, weekStart: ws, capacityHours: r1(capacityHours), demandHours: r1(demandHours), load: capacityHours ? Math.round((demandHours / capacityHours) * 100) / 100 : demandHours > 0 ? 9.99 : 0 });
+      cells.push({ category, week: w, weekStart: ws, capacityHours: roundToMinute(capacityHours), demandHours: roundToMinute(demandHours), load: capacityHours ? Math.round((demandHours / capacityHours) * 100) / 100 : demandHours > 0 ? 9.99 : 0 });
     }
   }
   return { weeks: weekStarts, categories, cells };

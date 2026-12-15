@@ -1,4 +1,5 @@
 "use client";
+import { formatHours } from "@/lib/date-format";
 /** UC-09 sonucu: karar, gerekçeler, söz verilebilir tarih, darboğaz, hammadde ve fazla mesai senaryoları. */
 export type Feasibility = {
   verdict: "FEASIBLE" | "RISKY" | "NOT_FEASIBLE"; summary: string; reasons: string[]; dueDate: number; finishAt: number | null;
@@ -29,7 +30,7 @@ export default function FeasibilityCard({ r }: { r: Feasibility }) {
         <span>Planned finish: <b>{r.finishAt ? fmt(r.finishAt) : "—"}</b></span>
         <span>Earliest promise date: <b>{r.promiseDate ? new Date(r.promiseDate).toLocaleDateString("en-GB") : "beyond 31 days"}</b></span>
       </div>
-      <div>Routing: {r.operations.map((o) => `op${o.seq} ${o.name} (${o.category}, ${o.hours} h)`).join(" → ")}</div>
+      <div>Routing: {r.operations.map((o) => `op${o.seq} ${o.name} (${o.category}, ${formatHours(o.hours)})`).join(" → ")}</div>
       {r.material && (
         <div>Material {r.material.stockCode}: needs <b>{r.material.required} {r.material.unit}</b> · on hand {r.material.onHand} · reserved by open orders {r.material.reserved} · free <b className={r.material.enough ? "" : "text-red-700"}>{r.material.available}</b></div>
       )}

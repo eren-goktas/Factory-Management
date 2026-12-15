@@ -13,9 +13,9 @@ export const orderInput = z.object({
 });
 export type OrderInput = z.infer<typeof orderInput>;
 
-/** Varsayılan makine veriminde (0,9) tahmini süre: ayar + adet × çevrim. */
+/** Varsayılan makine veriminde (0,9) tahmini süre: ayar + adet × çevrim, tam dakikaya yuvarlanmış (saat). */
 export const estimateHours = (quantity: number, cycleSeconds: number, setupMinutes: number) =>
-  Math.round(((setupMinutes + (quantity * cycleSeconds) / 60 / 0.9) / 60) * 10) / 10;
+  Math.round(setupMinutes + (quantity * cycleSeconds) / 60 / 0.9) / 60;
 
 async function nextOrderNo(db: Db) {
   const last = await db.workOrder.findMany({ where: { orderNo: { startsWith: "SP-" } }, select: { orderNo: true } });
