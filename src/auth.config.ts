@@ -2,10 +2,17 @@ import type { NextAuthConfig } from "next-auth";
 import { NextResponse } from "next/server";
 import { canAccessPath } from "@/lib/roles-and-statuses";
 
+/**
+ * Marks the sign-in as belonging to this browser session. It has no expiry date, so the browser deletes it
+ * when it closes: the next time the app opens it asks for a login again instead of reusing the last account.
+ */
+export const BROWSER_SESSION_COOKIE = "fm-browser-session";
+
 /** Edge uyumlu yapılandırma (middleware'de kullanılır; Prisma/bcrypt içermez). */
 export const authConfig = {
   pages: { signIn: "/login" },
-  session: { strategy: "jwt" },
+  // A sign-in lasts at most one long shift, even if the browser restores its cookies
+  session: { strategy: "jwt", maxAge: 12 * 60 * 60 },
   trustHost: true,
   providers: [],
   callbacks: {
@@ -27,7 +34,8 @@ export const authConfig = {
     },
     authorized({ auth, request }) {
       const { pathname } = request.nextUrl;
-      const isLoggedIn = !!auth?.user;
+      // A sign-in from an earlier browser session (browser closed since) no longer counts
+      const isLoggedIn = !!auth?.user && request.cookies.has(BROWSER_SESSION_COOKIE);
       const isApi = pathname.startsWith("/api/");
 
       if (pathname.startsWith("/api/auth")) return true;

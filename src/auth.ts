@@ -3,7 +3,8 @@ import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/database";
-import { authConfig } from "@/auth.config";
+import { cookies } from "next/headers";
+import { authConfig, BROWSER_SESSION_COOKIE } from "@/auth.config";
 
 const credentialsSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
 
@@ -20,6 +21,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         await prisma.auditLog.create({
           data: { userId: user.id, action: "LOGIN", entityType: "User", entityId: user.id },
         });
+        // No maxAge/expires: the browser drops it when it closes, so the next visit starts at the login page
+        cookies().set(BROWSER_SESSION_COOKIE, "1", { httpOnly: true, sameSite: "lax", path: "/" });
         return { id: user.id, name: user.name, email: user.email, role: user.role, position: user.position };
       },
     }),
