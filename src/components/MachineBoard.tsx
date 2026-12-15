@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { auth } from "@/auth";
+import PersonName from "@/components/PersonName";
 import { getMachineBoard } from "@/lib/daily-plan";
 import { formatTime } from "@/lib/date-format";
 
@@ -23,7 +25,8 @@ function Pieces({ job }: { job: Job }) {
 /** Every machine at a glance: status, part and piece count of the running job, and who is at the machine. */
 export default async function MachineBoard() {
   const now = new Date();
-  const rows = await getMachineBoard(now);
+  const [rows, session] = await Promise.all([getMachineBoard(now), auth()]);
+  const meId = session?.user?.id;
   return (
     <section>
       <h2 className="mb-2 font-semibold">Machines Now <span className="text-xs font-normal text-slate-500">(approved plan, {formatTime(now)})</span></h2>
@@ -56,8 +59,8 @@ export default async function MachineBoard() {
                   </td>
                   <td className="p-2">{job ? <Pieces job={job} /> : <span className="text-slate-400">—</span>}</td>
                   <td className="p-2 text-xs">
-                    {job?.operators.length ? job.operators.map((o) => <div key={o.user.id}>{o.user.name}</div>) : <span className="text-slate-400">—</span>}
-                    {job?.setupBy && <div className="text-violet-700">Setter: {job.setupBy.name}</div>}
+                    {job?.operators.length ? job.operators.map((o) => <div key={o.user.id}><PersonName name={o.user.name} me={o.user.id === meId} /></div>) : <span className="text-slate-400">—</span>}
+                    {job?.setupBy && <div className="text-violet-700">Setter: <PersonName name={job.setupBy.name} me={job.setupBy.id === meId} /></div>}
                   </td>
                 </tr>
               );

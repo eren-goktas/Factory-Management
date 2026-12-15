@@ -5,6 +5,7 @@
  * Bırakılan nokta 15 dakikaya yuvarlanır.
  */
 import { useState } from "react";
+import PersonName, { NameList } from "@/components/PersonName";
 import { atMinute, formatClock, LUNCH_WINDOWS, machinePauses, MINUTE_MS, WORKDAY_END_MIN, WORKDAY_START_MIN, type LunchGroup } from "@/lib/shift-calendar";
 
 export type GanttMachine = {
@@ -15,7 +16,7 @@ export type GanttMachine = {
 export type GanttAssignment = {
   id: string; machineId: string; startTime: string; endTime: string; isRemoved: boolean; setupMinutes: number; quantity: number | null;
   workOrder: { code: string; title: string | null; description: string; part: { complexity: string } | null };
-  setupBy: { name: string } | null; operators: { user: { id: string; name: string } }[];
+  setupBy: { id?: string; name: string } | null; operators: { user: { id: string; name: string } }[];
 };
 export type GanttCrew = { date: string; machineId: string | null; lunchGroup: string; user: { id: string; name: string } };
 
@@ -28,9 +29,7 @@ export const DRAG_WO = "application/x-work-order";
 /** Drag data for an assignment block (moved on the Gantt, or dropped back on the unscheduled list). */
 export const DRAG_A = "application/x-assignment";
 
-const firstName = (n: string) => n.split(" ")[0];
-
-export default function ScheduleGanttBoard({ day0, machines, assignments, crew, conflictIds, editable, selected, onSelect, onCreate, onMove }: {
+export default function ScheduleGanttBoard({ day0, machines, assignments, crew, conflictIds, editable, selected, onSelect, onCreate, onMove, meId }: {
   day0: number;
   machines: GanttMachine[];
   assignments: GanttAssignment[];
@@ -41,6 +40,8 @@ export default function ScheduleGanttBoard({ day0, machines, assignments, crew, 
   onSelect: (id: string | null) => void;
   onCreate: (workOrderId: string, machineId: string, start: number) => void;
   onMove: (assignmentId: string, machineId: string, start: number) => void;
+  /** The signed-in person: their name and their own jobs are highlighted. */
+  meId?: string | null;
 }) {
   const [hover, setHover] = useState<{ machineId: string; minute: number } | null>(null);
   const [grab, setGrab] = useState(0); // Bloğun tutulduğu noktanın başlangıca uzaklığı (dakika)
@@ -89,7 +90,7 @@ export default function ScheduleGanttBoard({ day0, machines, assignments, crew, 
                   Eff. {Math.round(m.efficiency * 100)}%{low && ` (target ${Math.round(m.targetEfficiency * 100)}%)`}
                 </div>
                 <div className="truncate text-slate-500" title={ops.map((c) => `${c.user.name} (lunch ${c.lunchGroup})`).join(", ")}>
-                  👷 {ops.length ? ops.map((c) => `${firstName(c.user.name)}·${c.lunchGroup}`).join(", ") : "—"} {m.operatorsRequired > 1 && <span className="text-slate-400">/{m.operatorsRequired}</span>}
+                  👷 {ops.length ? ops.map((c, i) => <span key={c.user.id}>{i > 0 && ", "}<PersonName name={c.user.name} me={c.user.id === meId} short />·{c.lunchGroup}</span>) : "—"} {m.operatorsRequired > 1 && <span className="text-slate-400">/{m.operatorsRequired}</span>}
                 </div>
               </div>
               <div
@@ -125,6 +126,7 @@ export default function ScheduleGanttBoard({ day0, machines, assignments, crew, 
                   const setupW = a.setupMinutes ? Math.min(width, x(s + a.setupMinutes * MINUTE_MS) - left) : 0;
                   const bad = conflictIds.has(a.id);
                   const complex = a.workOrder.part?.complexity === "COMPLEX";
+                  const mine = !!meId && (a.operators.some((o) => o.user.id === meId) || a.setupBy?.id === meId);
                   const tip = [
                     `${a.workOrder.code} — ${a.workOrder.title ?? a.workOrder.description}`,
                     `${new Date(s).toLocaleString("en-GB")} – ${new Date(e).toLocaleTimeString("en-GB")}`,
@@ -139,13 +141,13 @@ export default function ScheduleGanttBoard({ day0, machines, assignments, crew, 
                       onClick={(ev) => { ev.stopPropagation(); onSelect(a.id === selected ? null : a.id); }}
                       className={`absolute inset-y-2 flex overflow-hidden rounded border text-[11px] leading-tight shadow-sm ${editable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"}
                         ${bad ? "border-red-600 bg-red-200 text-red-950" : complex ? "border-indigo-400 bg-indigo-100 text-indigo-950" : "border-emerald-500 bg-emerald-100 text-emerald-950"}
-                        ${a.id === selected ? "ring-2 ring-blue-600" : ""}`}
+                        ${a.id === selected ? "ring-2 ring-blue-600" : mine ? "ring-2 ring-yellow-400" : ""}`}
                       style={{ left, width }}>
                       {setupW > 0 && <div className="h-full shrink-0 bg-violet-300/80" style={{ width: setupW }} title={`Setup ${a.setupMinutes} min`} />}
                       <div className="min-w-0 px-1 py-0.5">
                         <div className="truncate font-semibold">{a.workOrder.code}</div>
-                        <div className="truncate">{a.quantity != null ? `${a.quantity} pcs` : ""} {a.operators.map((o) => firstName(o.user.name)).join(", ")}</div>
-                        {a.setupBy && <div className="truncate text-violet-800">⚙ {firstName(a.setupBy.name)}</div>}
+                        <div className="truncate">{a.quantity != null ? `${a.quantity} pcs` : ""} <NameList people={a.operators.map((o) => o.user)} meId={meId} short empty="" /></div>
+                        {a.setupBy && <div className="truncate text-violet-800">⚙ <PersonName name={a.setupBy.name} me={!!meId && a.setupBy.id === meId} short /></div>}
                       </div>
                     </div>
                   );

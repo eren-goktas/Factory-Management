@@ -12,6 +12,7 @@ import { canReportProduction, isEditableSchedule, PLANNING_HORIZON_DAYS, PROGRES
 import { addDays, dayStart, isWorkday } from "@/lib/shift-calendar";
 import { formatDate, formatHours } from "@/lib/date-format";
 import { hoursLeftFor } from "@/lib/job-split";
+import PersonName, { NameList, OWN_HIGHLIGHT } from "@/components/PersonName";
 import PlaceJobDialog, { type PlaceRequest, type StaffOption } from "@/components/PlaceJobDialog";
 
 type WO = { id: string; code: string; title: string | null; description: string; durationHours: number; status: string; type: string; machineCategory: string | null; dueDate: string | null; quantity: number | null; producedQty: number; scrapQty: number; priority: string };
@@ -197,7 +198,7 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
           </div>
 
           <ScheduleGanttBoard day0={day0} machines={machines} assignments={dayAs} crew={crew} conflictIds={conflictIds} editable={editable && !busy}
-            selected={selA} onSelect={setSelA}
+            selected={selA} onSelect={setSelA} meId={me?.id}
             onCreate={(workOrderId, machineId, start) => {
               const w = wos.find((x) => x.id === workOrderId);
               if (!w) return;
@@ -222,7 +223,7 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
               </div>
               <p>{machines.find((m) => m.id === sel.machineId)?.name} · {new Date(sel.startTime).toLocaleString("en-GB")} – {new Date(sel.endTime).toLocaleTimeString("en-GB")}
                 {sel.quantity != null && <> · {sel.quantity} pcs</>}</p>
-              <p>Setup: {sel.setupMinutes ? `${sel.setupMinutes} min, ${sel.setupBy?.name ?? "no setter assigned"}` : "none"} · Operators: {sel.operators.map((o) => o.user.name).join(", ") || "—"}</p>
+              <p>Setup: {sel.setupMinutes ? `${sel.setupMinutes} min, ${sel.setupBy?.name ?? "no setter assigned"}` : "none"} · Operators: <NameList people={sel.operators.map((o) => o.user)} meId={me?.id} /></p>
             </div>
           )}
 
@@ -234,10 +235,10 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
                 const list = dayCrew.filter((c) => c.lunchGroup === g);
                 if (!list.length) return null;
                 return (
-                  <p key={g}><b>Lunch {g}</b> ({g === "A" ? "12:45–13:45" : "13:45–14:45"}, {list.length} people): {list.map((c) => `${c.user.name}${c.machineId ? ` (${machines.find((m) => m.id === c.machineId)?.name})` : c.user.position === "USTA" ? " (setter, all machines)" : " (standby)"}`).join(", ")}</p>
+                  <p key={g}><b>Lunch {g}</b> ({g === "A" ? "12:45–13:45" : "13:45–14:45"}, {list.length} people): {list.map((c, i) => <span key={c.user.id}>{i > 0 && ", "}<PersonName name={c.user.name} me={c.user.id === me?.id} />{c.machineId ? ` (${machines.find((m) => m.id === c.machineId)?.name})` : c.user.position === "USTA" ? " (setter, all machines)" : " (standby)"}</span>)}</p>
                 );
               })}
-              {dayAbsent.length > 0 && <p className="mt-1 text-red-700"><b>Absent:</b> {dayAbsent.map((a) => `${a.user.name} (${POSITION_LABELS[a.user.position as Position] ?? a.user.position}, ${a.reason})`).join(", ")}</p>}
+              {dayAbsent.length > 0 && <p className="mt-1 text-red-700"><b>Absent:</b> {dayAbsent.map((a, i) => <span key={a.id}>{i > 0 && ", "}<PersonName name={a.user.name} me={a.user.id === me?.id} /> ({POSITION_LABELS[a.user.position as Position] ?? a.user.position}, {a.reason})</span>)}</p>}
             </div>
             {conflicts.length > 0 ? (
               <div className="rounded border border-red-300 bg-red-50 p-3">
@@ -262,13 +263,15 @@ export default function ScheduleEditor({ params, searchParams }: { params: { id:
             {dayAs.map((a) => {
               const k = changeKind(a);
               const own = a.operators.some((o) => o.user.id === me?.id);
+              const mine = own || (!!me?.id && a.setupBy?.id === me.id);
               const canProd = s.status === "APPROVED" && me?.role && canReportProduction({ role: me.role, position: me.position }, own) && a.workOrder.quantity != null;
               return (
-                <li key={a.id} className={`flex flex-wrap items-center gap-2 p-2 ${a.isRemoved ? "text-slate-400 line-through" : ""} ${conflictIds.has(a.id) ? "bg-red-50" : ""}`}>
+                <li key={a.id} className={`flex flex-wrap items-center gap-2 p-2 ${a.isRemoved ? "text-slate-400 line-through" : ""} ${conflictIds.has(a.id) ? "bg-red-50" : mine ? "bg-yellow-50" : ""}`}>
                   <span className="w-20">{CHANGE_META[k].icon} {CHANGE_META[k].label}</span>
                   <b>{a.workOrder.code}</b> · {machines.find((m) => m.id === a.machineId)?.name} · {new Date(a.startTime).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}–{new Date(a.endTime).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
                   {a.quantity != null && <span className="text-slate-500">· {a.quantity} pcs</span>}
-                  <span className="text-slate-500">· {a.operators.map((o) => o.user.name).join(", ") || "no operator"}</span>
+                  <span className="text-slate-500">· <NameList people={a.operators.map((o) => o.user)} meId={me?.id} empty="no operator" /></span>
+                  {mine && <span className={`${OWN_HIGHLIGHT} text-xs`}>Your job</span>}
                   <span className="ml-auto flex items-center gap-2">
                     {canProd && <ProductionInput wo={a.workOrder} onSave={(producedQty, scrapQty) => call(`/api/work-orders/${a.workOrderId}/production`, "PUT", { producedQty, scrapQty })} />}
                     {canReportProgress && !a.isRemoved && (

@@ -40,13 +40,13 @@ export async function getDailyPlan(day: string) {
     prisma.assignment.findMany({ where: { ...approved, startTime: { lt: end }, endTime: { gt: start } }, include: jobInclude, orderBy: { startTime: "asc" } }),
     prisma.maintenancePeriod.findMany({ where: { startTime: { lt: end }, endTime: { gt: start }, OR: [{ scheduleId: null }, { schedule: { status: "APPROVED" } }] } }),
     prisma.crewDay.findMany({ where: { date: { gte: start, lt: end }, schedule: { status: "APPROVED" } }, include: { user: { select: { id: true, name: true, position: true, lunchGroup: true } } } }),
-    prisma.absence.findMany({ where: { date: { gte: start, lt: end } }, include: { user: { select: { name: true } } } }),
+    prisma.absence.findMany({ where: { date: { gte: start, lt: end } }, include: { user: { select: { id: true, name: true } } } }),
   ]);
   const machineName = new Map(machines.map((m) => [m.id, m.name]));
   // Who works where: the crew list of the approved plan, plus everyone named on a job (operator or setter)
-  const people = new Map<string, { name: string; position: string; machines: Set<string>; lunchGroup: string }>();
-  const person = (u: { name: string; position: string; lunchGroup: string }) =>
-    people.get(u.name) ?? people.set(u.name, { name: u.name, position: u.position, machines: new Set(), lunchGroup: u.lunchGroup }).get(u.name)!;
+  const people = new Map<string, { id: string; name: string; position: string; machines: Set<string>; lunchGroup: string }>();
+  const person = (u: { id: string; name: string; position: string; lunchGroup: string }) =>
+    people.get(u.id) ?? people.set(u.id, { id: u.id, name: u.name, position: u.position, machines: new Set(), lunchGroup: u.lunchGroup }).get(u.id)!;
   for (const c of crew) {
     const p = person(c.user); p.lunchGroup = c.lunchGroup;
     if (c.machineId) p.machines.add(machineName.get(c.machineId) ?? "—");
@@ -60,12 +60,12 @@ export async function getDailyPlan(day: string) {
       ...m,
       jobs: jobs.filter((j) => j.machineId === m.id),
       maintenance: maintenance.filter((p) => p.machineId === m.id),
-      crew: [...people.values()].filter((p) => p.machines.has(m.name)).map((p) => ({ name: p.name, lunchGroup: p.lunchGroup })),
+      crew: [...people.values()].filter((p) => p.machines.has(m.name)).map((p) => ({ id: p.id, name: p.name, lunchGroup: p.lunchGroup })),
     })),
     people: [...people.values()]
-      .map((p) => ({ name: p.name, position: p.position, machine: p.machines.size ? [...p.machines].join(", ") : null, lunchGroup: p.lunchGroup }))
+      .map((p) => ({ id: p.id, name: p.name, position: p.position, machine: p.machines.size ? [...p.machines].join(", ") : null, lunchGroup: p.lunchGroup }))
       .sort((a, b) => a.name.localeCompare(b.name, "tr")),
-    absences: absences.map((a) => ({ name: a.user.name, reason: a.reason })),
+    absences: absences.map((a) => ({ id: a.user.id, name: a.user.name, reason: a.reason })),
   };
 }
 
