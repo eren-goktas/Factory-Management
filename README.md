@@ -38,7 +38,7 @@ Sign in with **planner@factory.com / planner123** (other roles below). To start 
 | Arda Efe Turhan | — | UC-01 Assign work order and resolve conflicts · UC-05 Auto-plan a draft | FR-03, FR-04 |
 | Beren Fıçıcı | 273224017 | UC-06 Register planned maintenance · UC-07 Report a machine breakdown | FR-05, FR-06 |
 | Serhat Nazım Yeşilyurt | 273224032 | UC-02 Approve and publish schedule · UC-08 Report production progress | FR-07, FR-08 |
-| Eren Göktaş | 273224034 | UC-09 Check new order feasibility · UC-10 Manage workshop staff | FR-09, FR-10 |
+| Eren Göktaş | — | UC-09 Check new order feasibility · UC-10 Manage workshop staff | FR-09, FR-10 |
 
 ## Features
 
